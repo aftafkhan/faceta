@@ -1,1 +1,306 @@
 
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090817">
+<title>FACETA - Your Face, Your Space</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#090817;color:white;
+ font-family:Arial,sans-serif;padding-bottom:80px
+}
+header{
+ position:sticky;top:0;z-index:10;
+ background:#100d24;padding:17px;
+ display:flex;justify-content:space-between;
+ align-items:center;border-bottom:1px solid #713cff
+}
+.logo{
+ font-size:26px;font-weight:900;
+ background:linear-gradient(90deg,#ff42cf,#7760ff,#35d9ff);
+ color:transparent;background-clip:text
+}
+button{cursor:pointer}
+.topbtn{
+ background:#21183c;color:white;border:1px solid #7545ff;
+ border-radius:10px;padding:9px
+}
+.page{display:none;padding:15px;max-width:650px;margin:auto}
+.page.active{display:block}
+.stories{
+ display:flex;gap:14px;overflow-x:auto;
+ padding:15px 0
+}
+.story{text-align:center;min-width:65px;font-size:12px}
+.story img{
+ width:58px;height:58px;border-radius:50%;
+ border:3px solid #ed39ce;padding:2px;
+ object-fit:cover
+}
+.post{
+ background:#151128;border:1px solid #39235f;
+ border-radius:16px;margin:15px 0;overflow:hidden
+}
+.posthead{display:flex;align-items:center;gap:10px;padding:12px}
+.avatar{
+ width:38px;height:38px;border-radius:50%;
+ background:linear-gradient(45deg,#ff39ca,#654dff);
+ display:grid;place-items:center;font-weight:bold
+}
+.postimg{width:100%;max-height:500px;object-fit:cover}
+.actions{display:flex;gap:17px;padding:12px}
+.actions button{
+ background:none;border:0;color:white;font-size:22px
+}
+.caption{padding:0 13px 14px;font-size:14px}
+.bottomnav{
+ position:fixed;bottom:0;left:0;width:100%;
+ background:#100d24;border-top:1px solid #713cff;
+ display:flex;justify-content:space-around;
+ padding:12px 2px;z-index:20
+}
+.bottomnav button{
+ background:none;border:0;color:#aaa;font-size:12px
+}
+.bottomnav button.active{color:#ff48d5}
+.bottomnav span{display:block;font-size:21px;margin-bottom:4px}
+input,textarea{
+ width:100%;padding:13px;margin:8px 0;
+ border-radius:10px;background:#17132b;
+ border:1px solid #6542a8;color:white
+}
+.primary{
+ width:100%;padding:13px;border:0;border-radius:10px;
+ background:linear-gradient(90deg,#ec35c7,#664dff);
+ color:white;font-weight:bold;margin-top:10px
+}
+.reel{
+ min-height:65vh;border-radius:16px;
+ background:linear-gradient(145deg,#30104e,#11152e,#351044);
+ display:flex;align-items:center;justify-content:center;
+ text-align:center;font-size:24px
+}
+.profiletop{text-align:center;padding:25px}
+.profiletop .avatar{width:85px;height:85px;margin:auto;font-size:30px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.grid img{width:100%;aspect-ratio:1;object-fit:cover}
+.muted{color:#aaa;font-size:13px}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="logo">FACETA</div>
+ <div>
+  <button class="topbtn" onclick="showPage('messages')">✉️</button>
+  <button class="topbtn" onclick="showPage('notifications')">♡</button>
+ </div>
+</header>
+
+<section id="home" class="page active">
+ <h3>Stories</h3>
+ <div class="stories" id="stories">
+  <div class="story">
+   <img src="https://i.pravatar.cc/100?img=11">
+   <div>Your Story</div>
+  </div>
+  <div class="story">
+   <img src="https://i.pravatar.cc/100?img=12">
+   <div>Rahul</div>
+  </div>
+  <div class="story">
+   <img src="https://i.pravatar.cc/100?img=32">
+   <div>Priya</div>
+  </div>
+  <div class="story">
+   <img src="https://i.pravatar.cc/100?img=15">
+   <div>Aman</div>
+  </div>
+  <div class="story">
+   <img src="https://i.pravatar.cc/100?img=25">
+   <div>Neha</div>
+  </div>
+ </div>
+
+ <h3>Home Feed</h3>
+ <div id="feed">
+  <article class="post">
+   <div class="posthead">
+    <div class="avatar">R</div>
+    <div><b>rahul_official</b><div class="muted">Suggested for you</div></div>
+   </div>
+   <img class="postimg" src="https://picsum.photos/seed/faceta1/700/600">
+   <div class="actions">
+    <button onclick="likePost(this)">♡</button>
+    <button onclick="commentPost()">▢</button>
+    <button onclick="sharePost()">➤</button>
+    <button onclick="savePost(this)">♧</button>
+   </div>
+   <div class="caption"><b class="likes">120 likes</b><br>
+    <b>rahul_official</b> Enjoying the moment ✨
+   </div>
+  </article>
+ </div>
+</section>
+
+<section id="reels" class="page">
+ <h2>🎬 FACETA Reels</h2>
+ <div class="reel">
+  <div>
+   <div style="font-size:60px">▶</div>
+   <b>FACETA Reels</b>
+   <p class="muted">Short videos, big moments.</p>
+   <button class="primary" onclick="showPage('create')">Create Reel</button>
+  </div>
+ </div>
+ <div class="actions">
+  <button onclick="likePost(this)">♡ Like</button>
+  <button onclick="commentPost()">▢ Comment</button>
+  <button onclick="sharePost()">➤ Share</button>
+ </div>
+</section>
+
+<section id="search" class="page">
+ <h2>🔍 Explore & Search</h2>
+ <input id="searchInput" placeholder="Search people and posts..." oninput="searchUsers()">
+ <div id="searchResults" class="muted">Discover people on FACETA.</div>
+ <h3>Explore</h3>
+ <div class="grid">
+  <img src="https://picsum.photos/seed/f1/300">
+  <img src="https://picsum.photos/seed/f2/300">
+  <img src="https://picsum.photos/seed/f3/300">
+  <img src="https://picsum.photos/seed/f4/300">
+  <img src="https://picsum.photos/seed/f5/300">
+  <img src="https://picsum.photos/seed/f6/300">
+ </div>
+</section>
+
+<section id="create" class="page">
+ <h2>＋ Create Post</h2>
+ <input id="postImage" type="file" accept="image/*,video/*">
+ <textarea id="postCaption" placeholder="Write a caption..."></textarea>
+ <button class="primary" onclick="createPost()">Share Post</button>
+ <p class="muted">इस Demo में पोस्ट इसी ब्राउज़र में दिखाई देगी।</p>
+</section>
+
+<section id="messages" class="page">
+ <h2>✉️ Messages</h2>
+ <p class="muted">Your conversations</p>
+ <div class="post posthead"><div class="avatar">P</div> Priya <span class="muted">Demo chat</span></div>
+ <div class="post posthead"><div class="avatar">R</div> Rahul <span class="muted">Demo chat</span></div>
+ <p class="muted">Real messaging के लिए बाद में online backend जोड़ेंगे।</p>
+</section>
+
+<section id="notifications" class="page">
+ <h2>♡ Notifications</h2>
+ <div class="post caption">Welcome to FACETA! 🎉</div>
+ <div class="post caption">Your social world starts here.</div>
+</section>
+
+<section id="profile" class="page">
+ <div class="profiletop">
+  <div class="avatar">F</div>
+  <h2>FACETA User</h2>
+  <p class="muted">@faceta_user</p>
+  <div style="display:flex;justify-content:space-around">
+   <div><b id="postCount">0</b><br>Posts</div>
+   <div><b>0</b><br>Followers</div>
+   <div><b>0</b><br>Following</div>
+  </div>
+  <button class="primary" onclick="editProfile()">Edit Profile</button>
+ </div>
+ <div class="grid" id="profileGrid"></div>
+ <h3>Settings & Privacy</h3>
+ <button class="topbtn" onclick="alert('Settings Demo')">⚙️ Settings</button>
+ <button class="topbtn" onclick="alert('Privacy Demo')">🔒 Privacy</button>
+ <button class="topbtn" onclick="alert('Report and Block Demo')">🛡️ Safety</button>
+</section>
+
+<nav class="bottomnav">
+ <button class="active" onclick="showPage('home',this)"><span>⌂</span>Home</button>
+ <button onclick="showPage('reels',this)"><span>▶</span>Reels</button>
+ <button onclick="showPage('create',this)"><span>＋</span>Create</button>
+ <button onclick="showPage('search',this)"><span>⌕</span>Search</button>
+ <button onclick="showPage('profile',this)"><span>◉</span>Profile</button>
+</nav>
+
+<script>
+function showPage(id,btn){
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+ document.getElementById(id).classList.add('active');
+ document.querySelectorAll('.bottomnav button').forEach(b=>b.classList.remove('active'));
+ if(btn) btn.classList.add('active');
+ else {
+  const index={home:0,reels:1,create:2,search:3,profile:4}[id];
+  document.querySelectorAll('.bottomnav button')[index]?.classList.add('active');
+ }
+ window.scrollTo(0,0);
+}
+function likePost(btn){
+ btn.textContent=btn.textContent.includes('♥')?'♡':'♥';
+ btn.style.color=btn.textContent==='♥'?'#ff38ca':'white';
+ const likes=btn.closest('.post')?.querySelector('.likes');
+ if(likes) likes.textContent=btn.textContent==='♥'?'121 likes':'120 likes';
+}
+function savePost(btn){
+ btn.textContent=btn.textContent==='♧'?'▣':'♧';
+ alert('Save Demo');
+}
+function commentPost(){
+ const c=prompt('Write your comment:');
+ if(c) alert('Comment added in Demo: '+c);
+}
+function sharePost(){
+ if(navigator.share) navigator.share({title:'FACETA',text:'Check out this post on FACETA!'});
+ else alert('Share feature is not supported in this browser.');
+}
+function createPost(){
+ const file=document.getElementById('postImage').files[0];
+ const caption=document.getElementById('postCaption').value;
+ if(!file){alert('Please select a photo or video first.');return;}
+ const url=URL.createObjectURL(file);
+ const post=document.createElement('article');
+ post.className='post';
+ const media=file.type.startsWith('video/')
+ ? `<video class="postimg" controls src="${url}"></video>`
+ : `<img class="postimg" src="${url}">`;
+ post.innerHTML=`
+ <div class="posthead"><div class="avatar">F</div><b>FACETA User</b></div>
+ ${media}
+ <div class="actions">
+ <button onclick="likePost(this)">♡</button>
+ <button onclick="commentPost()">▢</button>
+ <button onclick="sharePost()">➤</button>
+ <button onclick="savePost(this)">♧</button>
+ </div>
+ <div class="caption"><b>FACETA User</b> ${escapeText(caption)}</div>`;
+ document.getElementById('feed').prepend(post);
+ document.getElementById('postCount').textContent=
+ Number(document.getElementById('postCount').textContent)+1;
+ document.getElementById('profileGrid').prepend(
+ Object.assign(document.createElement('img'),{src:url}));
+ document.getElementById('postImage').value='';
+ document.getElementById('postCaption').value='';
+ showPage('home');
+}
+function escapeText(s){
+ const d=document.createElement('div');d.textContent=s;return d.innerHTML;
+}
+function searchUsers(){
+ const q=document.getElementById('searchInput').value.trim();
+ document.getElementById('searchResults').textContent=
+ q?'Demo search: '+q:'Discover people on FACETA.';
+}
+function editProfile(){
+ const name=prompt('Enter your display name:','FACETA User');
+ if(name) document.querySelector('.profiletop h2').textContent=name;
+}
+</script>
+</body>
+</html>
+
