@@ -267,7 +267,7 @@ async function signUp() {
   const password = document.getElementById("authPassword").value;
 
   if (!username || !email || password.length < 8) {
-    authMessage.textContent = "Username, email aur 8-character password bharo.";
+    document.getElementById("authMessage").textContent = "Username, email aur 8-character password bharo.";
     return;
   }
 
