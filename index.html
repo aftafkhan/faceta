@@ -332,7 +332,9 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
     document.getElementById("authScreen").style.display = "grid";
   }
 });
-
+window.signUp = signUp;
+window.signIn = signIn;
+</script>
 <script>
 function showPage(id,btn){
  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
