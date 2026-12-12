@@ -248,6 +248,86 @@ input,textarea{
  <button onclick="showPage('profile',this)"><span>◉</span>Profile</button>
 </nav>
 
+const SUPABASE_URL = "https://idbglbnkxtgolcmcdxtb.supabase.co";
+const SUPABASE_KEY = "YOUR_PUBLISHABLE_KEY";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+async function signUp() {
+  const username = document.getElementById("authUsername").value.trim();
+  const email = document.getElementById("authEmail").value.trim();
+  const password = document.getElementById("authPassword").value;
+
+  if (!username || !email || password.length < 8) {
+    authMessage.textContent = "Username, email aur 8-character password bharo.";
+    return;
+  }
+
+  const { error } = await supabaseClient.auth.signUp({
+    email,
+    password,
+    options: {
+      data: { username }
+    }
+  });
+
+  authMessage.textContent = error
+    ? error.message
+    : "Signup request successful. Email confirmation check karo.";
+}
+
+async function signIn() {
+  const email = document.getElementById("authEmail").value.trim();
+  const password = document.getElementById("authPassword").value;
+
+  const { data, error } = await supabaseClient.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if (error) {
+    authMessage.textContent = error.message;
+    return;
+  }
+
+  await createUserProfile(data.user);
+  showAuthenticatedApp();
+}
+
+async function createUserProfile(user) {
+  const username = user.user_metadata?.username ||
+    user.email.split("@")[0];
+
+  const { error } = await supabaseClient
+    .from("profiles")
+    .upsert({
+      id: user.id,
+      username: username
+    }, { onConflict: "id", ignoreDuplicates: true });
+
+  if (error) console.error("Profile error:", error.message);
+}
+
+function showAuthenticatedApp() {
+  document.getElementById("authScreen").style.display = "none";
+}
+
+async function signOutUser() {
+  await supabaseClient.auth.signOut();
+  location.reload();
+}
+
+supabaseClient.auth.onAuthStateChange((event, session) => {
+  if (session) {
+    document.getElementById("authScreen").style.display = "none";
+  } else {
+    document.getElementById("authScreen").style.display = "grid";
+  }
+});
+
 <script>
 function showPage(id,btn){
  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
