@@ -90,9 +90,28 @@ input,textarea{
 .grid img{width:100%;aspect-ratio:1;object-fit:cover}
 .muted{color:#aaa;font-size:13px}
 </style>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 </head>
 
 <body>
+
+<section id="authScreen" style="position:fixed;inset:0;z-index:1000;background:#090817;display:grid;place-items:center;padding:20px">
+  <div style="width:100%;max-width:390px;background:#151128;border:1px solid #7545ff;border-radius:18px;padding:24px">
+    <h1 class="logo" style="text-align:center">FACETA</h1>
+    <h2 id="authTitle">Welcome Back</h2>
+
+    <input id="authUsername" placeholder="Username (Signup only)">
+    <input id="authEmail" type="email" placeholder="Email address">
+    <input id="authPassword" type="password" placeholder="Password">
+
+    <button class="primary" onclick="signUp()">Create Account</button>
+    <button class="primary" onclick="signIn()">Login</button>
+
+    <p id="authMessage" class="muted"></p>
+  </div>
+</section>
 
 <header>
  <div class="logo">FACETA</div>
