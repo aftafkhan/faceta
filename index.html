@@ -294,7 +294,7 @@ async function signIn() {
   });
 
   if (error) {
-    authMessage.textContent = error.message;
+    document.getElementById("authMessage").textContent = error.message;
     return;
   }
 
