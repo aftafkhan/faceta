@@ -253,8 +253,11 @@ input,textarea{
  <button onclick="showPage('profile',this)"><span>◉</span>Profile</button>
 </nav>
 
+
 const SUPABASE_URL = "https://idbglbnkxtgolcmcdxtb.supabase.co";
-const SUPABASE_KEY = sb_publishable_LgPHzZLsVdap5KqR9NnyDw_Lz-NWiAP
+
+// Apni asli Publishable Key yahan quotes ke andar rakho
+const SUPABASE_KEY = "PASTE_YOUR_PUBLISHABLE_KEY_HERE";
 
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
@@ -280,8 +283,10 @@ async function signUp() {
 
   document.getElementById("authMessage").textContent = error
     ? error.message
-    : "Signup request successful. Email confirmation check karo.";
-}{
+    : "Signup successful. Email confirmation check karo.";
+}
+
+async function signIn() {
   const email = document.getElementById("authEmail").value.trim();
   const password = document.getElementById("authPassword").value;
 
@@ -323,14 +328,15 @@ async function signOutUser() {
 }
 
 supabaseClient.auth.onAuthStateChange((event, session) => {
-  if (session) {
-    document.getElementById("authScreen").style.display = "none";
-  } else {
-    document.getElementById("authScreen").style.display = "grid";
+  const screen = document.getElementById("authScreen");
+  if (screen) {
+    screen.style.display = session ? "none" : "grid";
   }
 });
+
 window.signUp = signUp;
 window.signIn = signIn;
+
 </script>
 <script>
 function showPage(id,btn){
