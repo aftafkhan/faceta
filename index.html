@@ -279,7 +279,9 @@ async function signUp() {
     }
   });
 
-  authMessage.textContent = error
+  document.getElementById("authMessage").textContent = error
+  ? error.message
+  : "Signup request successful. Email confirmation check karo.";
     ? error.message
     : "Signup request successful. Email confirmation check karo.";
 }
