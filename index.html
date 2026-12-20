@@ -351,6 +351,24 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
   }
 });
 
+function showAuthMode(mode) {
+  const signup = mode === "signup";
+
+  document.getElementById("authTitle").textContent =
+    signup ? "Create New Account" : "Welcome Back";
+
+  document.getElementById("signupFields").style.display =
+    signup ? "block" : "none";
+
+  document.getElementById("signupButton").style.display =
+    signup ? "block" : "none";
+
+  document.getElementById("loginButton").style.display =
+    signup ? "none" : "block";
+
+  document.getElementById("authMessage").textContent = "";
+}
+
 window.signUp = signUp;
 window.signIn = signIn;
 
