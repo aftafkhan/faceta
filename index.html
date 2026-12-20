@@ -97,26 +97,43 @@ input,textarea{
 
 <body>
 
-<section id="authScreen" style="position:fixed;inset:0;z-index:1000;background:#090817;display:grid;place-items:center;padding:20px">
-  <div style="width:100%;max-width:390px;background:#151128;border:1px solid #7545ff;border-radius:18px;padding:24px">
-    <h1 class="logo" style="text-align:center">FACETA</h1>
-    <h2 id="authTitle">Welcome Back</h2>
 
-    <input id="authUsername" placeholder="Username (Signup only)">
-    <input id="authEmail" type="email" placeholder="Email address">
-    <input id="authPassword" type="password" placeholder="Password">
+<section id="authScreen" style="position:fixed;inset:0;z-index:1000;background:radial-gradient(circle at top,#30205c,#090817 65%);display:grid;place-items:center;padding:20px;overflow-y:auto">
+  <div style="width:100%;max-width:400px;background:#151128;border:1px solid #7545ff;border-radius:22px;padding:25px;box-shadow:0 0 35px #7545ff44">
 
-    <button type="button" class="primary" onclick="window.signUp()">
-  Create Account
-</button>
+    <h1 class="logo" style="text-align:center;font-size:35px;color:#c084fc">FACETA</h1>
+    <p style="text-align:center;color:#aaa">Your Face, Your Space</p>
 
-<button type="button" class="primary" onclick="window.signIn()">
-  Login
-</button>
+    <div style="display:flex;gap:10px;margin:20px 0">
+      <button type="button" class="primary" style="flex:1" onclick="showAuthMode('signup')">Sign Up</button>
+      <button type="button" class="primary" style="flex:1" onclick="showAuthMode('login')">Login</button>
+    </div>
 
-    <p id="authMessage" class="muted"></p>
+    <h2 id="authTitle">Create New Account</h2>
+
+    <div id="signupFields">
+      <input id="authUsername" placeholder="Choose Username" autocomplete="username">
+    </div>
+
+    <input id="authEmail" type="email" placeholder="Gmail Address" autocomplete="email">
+    <input id="authPassword" type="password" placeholder="Password (minimum 8 characters)" autocomplete="current-password">
+
+    <button id="signupButton" type="button" class="primary" style="width:100%;margin-top:15px" onclick="window.signUp()">
+      Create Account
+    </button>
+
+    <button id="loginButton" type="button" class="primary" style="width:100%;margin-top:15px;display:none" onclick="window.signIn()">
+      Login to FACETA
+    </button>
+
+    <p id="authMessage" class="muted" style="text-align:center;margin-top:15px"></p>
+
+    <p style="text-align:center;color:#aaa;font-size:12px">
+      By continuing, you agree to use FACETA responsibly.
+    </p>
   </div>
 </section>
+
 
 <header>
  <div class="logo">FACETA</div>
