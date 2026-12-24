@@ -295,34 +295,68 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_KEY
 );
 
+
 async function signUp() {
   const username = document.getElementById("authUsername").value.trim();
   const email = document.getElementById("authEmail").value.trim();
   const password = document.getElementById("authPassword").value;
+  const message = document.getElementById("authMessage");
 
   if (!username || !email || password.length < 8) {
-    document.getElementById("authMessage").textContent =
-      "Username, email aur 8-character password bharo.";
+    message.textContent = "Username, Gmail aur 8-character password bharo.";
     return;
   }
 
-  const { error } = await supabaseClient.auth.signUp({
+  message.textContent = "Gmail par OTP bheja ja raha hai...";
+
+  const { data, error } = await supabaseClient.auth.signUp({
     email,
     password,
     options: {
-  data: { username },
-  emailRedirectTo: "https://aftafkhan.github.io/faceta/"
-}
+      data: { username }
+    }
   });
 
-  document.getElementById("authMessage").textContent = error
-    ? error.message
-    : "Signup successful. Email confirmation check karo.";
+  if (error) {
+    message.textContent = error.message;
+    return;
+  }
+
+  document.getElementById("otpFields").style.display = "block";
+  message.textContent = "Gmail check karo. 6-digit OTP enter karo.";
+}
+
+async function verifyEmailOTP() {
+  const email = document.getElementById("authEmail").value.trim();
+  const token = document.getElementById("emailOTP").value.trim();
+  const message = document.getElementById("authMessage");
+
+  if (!/^\d{6}$/.test(token)) {
+    message.textContent = "6-digit OTP enter karo.";
+    return;
+  }
+
+  message.textContent = "OTP verify ho raha hai...";
+
+  const { data, error } = await supabaseClient.auth.verifyOtp({
+    email,
+    token,
+    type: "signup"
+  });
+
+  if (error) {
+    message.textContent = error.message;
+    return;
+  }
+
+  await createUserProfile(data.user);
+  showAuthenticatedApp();
 }
 
 async function signIn() {
   const email = document.getElementById("authEmail").value.trim();
   const password = document.getElementById("authPassword").value;
+  const message = document.getElementById("authMessage");
 
   const { data, error } = await supabaseClient.auth.signInWithPassword({
     email,
@@ -330,7 +364,7 @@ async function signIn() {
   });
 
   if (error) {
-    document.getElementById("authMessage").textContent = error.message;
+    message.textContent = error.message;
     return;
   }
 
@@ -383,11 +417,13 @@ function showAuthMode(mode) {
   document.getElementById("loginButton").style.display =
     signup ? "none" : "block";
 
+  document.getElementById("otpFields").style.display = "none";
   document.getElementById("authMessage").textContent = "";
 }
 
 window.signUp = signUp;
 window.signIn = signIn;
+window.verifyEmailOTP = verifyEmailOTP;
 
 </script>
 <script>
