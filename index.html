@@ -126,6 +126,23 @@ input,textarea{
       Login to FACETA
     </button>
 
+<div id="otpFields" style="display:none;">
+  <h3 style="text-align:center;">Verify Your Gmail</h3>
+  <input
+    id="emailOTP"
+    type="text"
+    inputmode="numeric"
+    maxlength="6"
+    placeholder="Enter 6-digit OTP"
+  >
+  <button
+    type="button"
+    class="primary"
+    onclick="window.verifyEmailOTP()">
+    Verify OTP
+  </button>
+</div>
+
     <p id="authMessage" class="muted" style="text-align:center;margin-top:15px"></p>
 
     <p style="text-align:center;color:#aaa;font-size:12px">
