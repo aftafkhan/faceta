@@ -302,7 +302,32 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_KEY
 );
 
+async function resendSignupOTP() {
+  const email = document.getElementById("authEmail").value.trim();
+  const message = document.getElementById("authMessage");
 
+  if (!email) {
+    message.textContent = "Pehle apna Gmail enter karo.";
+    return;
+  }
+
+  message.textContent = "Naya OTP bheja ja raha hai...";
+
+  const { error } = await supabaseClient.auth.resend({
+    type: "signup",
+    email: email
+  });
+
+  if (error) {
+    message.textContent = error.message;
+    return;
+  }
+
+  document.getElementById("emailOTP").value = "";
+  message.textContent = "Naya 6-digit OTP bhej diya gaya hai. Gmail check karo.";
+}
+
+window.resendSignupOTP = resendSignupOTP;
 async function signUp() {
   const username = document.getElementById("authUsername").value.trim();
   const email = document.getElementById("authEmail").value.trim();
