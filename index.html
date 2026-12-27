@@ -390,24 +390,7 @@ async function signUp() {
   message.textContent = "Gmail check karo. 6-digit OTP enter karo.";
 }
 
-  message.textContent = "Gmail par OTP bheja ja raha hai...";
-
-  const { data, error } = await supabaseClient.auth.signUp({
-    email,
-    password,
-    options: {
-      data: { username }
-    }
-  });
-
-  if (error) {
-    message.textContent = error.message;
-    return;
-  }
-
-  document.getElementById("otpFields").style.display = "block";
-  message.textContent = "Gmail check karo. 6-digit OTP enter karo.";
-}
+ 
 
 async function verifyEmailOTP() {
   const email = document.getElementById("authEmail").value.trim();
