@@ -592,9 +592,43 @@ function searchUsers(){
  document.getElementById('searchResults').textContent=
  q?'Demo search: '+q:'Discover people on FACETA.';
 }
-function editProfile(){
- const name=prompt('Enter your display name:','FACETA User');
- if(name) document.querySelector('.profiletop h2').textContent=name;
+async function editProfile() {
+  const { data: { user }, error: authError } =
+    await supabaseClient.auth.getUser();
+
+  if (authError || !user) {
+    alert("Please login first.");
+    return;
+  }
+
+  const currentName =
+    document.getElementById("profileName").textContent;
+
+  const name = prompt("Enter your Full Name:", currentName);
+
+  if (!name || !name.trim()) return;
+
+  const displayName = name.trim();
+
+  const { error } = await supabaseClient
+    .from("profiles")
+    .upsert({
+      id: user.id,
+      display_name: displayName,
+      username: user.user_metadata?.username ||
+        user.email.split("@")[0].toLowerCase()
+    }, { onConflict: "id" });
+
+  if (error) {
+    alert("Name save nahi hua: " + error.message);
+    return;
+  }
+
+  document.getElementById("profileName").textContent = displayName;
+  document.getElementById("profileAvatar").textContent =
+    displayName.charAt(0).toUpperCase();
+
+  alert("Full Name successfully updated!");
 }
 </script>
 </body>
