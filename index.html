@@ -284,17 +284,25 @@ input,textarea{
 
 <section id="profile" class="page">
  <div class="profiletop">
-  <div class="avatar">F</div>
-  <h2>FACETA User</h2>
-  <p class="muted">@faceta_user</p>
+
+  <div class="avatar" id="profileAvatar">F</div>
+
+  <h2 id="profileName">FACETA User</h2>
+
+  <p class="muted" id="profileUsername">@faceta_user</p>
+
   <div style="display:flex;justify-content:space-around">
    <div><b id="postCount">0</b><br>Posts</div>
    <div><b>0</b><br>Followers</div>
    <div><b>0</b><br>Following</div>
   </div>
+
   <button class="primary" onclick="editProfile()">Edit Profile</button>
+
  </div>
+
  <div class="grid" id="profileGrid"></div>
+
  <h3>Settings & Privacy</h3>
  <button class="topbtn" onclick="alert('Settings Demo')">⚙️ Settings</button>
  <button class="topbtn" onclick="alert('Privacy Demo')">🔒 Privacy</button>
