@@ -344,15 +344,43 @@ async function resendSignupOTP() {
 
 window.resendSignupOTP = resendSignupOTP;
 async function signUp() {
-  const username = document.getElementById("authUsername").value.trim();
+  const displayName = document.getElementById("authDisplayName").value.trim();
+  const username = document.getElementById("authUsername").value.trim().toLowerCase();
   const email = document.getElementById("authEmail").value.trim();
   const password = document.getElementById("authPassword").value;
   const message = document.getElementById("authMessage");
 
-  if (!username || !email || password.length < 8) {
-    message.textContent = "Username, Gmail aur 8-character password bharo.";
+  if (!displayName || !username || !email || password.length < 8) {
+    message.textContent = "Full Name, Username, Gmail aur 8-character password bharo.";
     return;
   }
+
+  if (!/^[a-z0-9_]{3,20}$/.test(username)) {
+    message.textContent = "Username 3-20 characters ka hona chahiye. Letters, numbers aur _ use karo.";
+    return;
+  }
+
+  message.textContent = "Account create ho raha hai...";
+
+  const { error } = await supabaseClient.auth.signUp({
+    email,
+    password,
+    options: {
+      data: {
+        display_name: displayName,
+        username: username
+      }
+    }
+  });
+
+  if (error) {
+    message.textContent = error.message;
+    return;
+  }
+
+  document.getElementById("otpFields").style.display = "block";
+  message.textContent = "Gmail check karo. 6-digit OTP enter karo.";
+}
 
   message.textContent = "Gmail par OTP bheja ja raha hai...";
 
