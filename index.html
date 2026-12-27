@@ -110,10 +110,25 @@ input,textarea{
     </div>
 
     <h2 id="authTitle">Create New Account</h2>
+<div id="signupFields">
 
-    <div id="signupFields">
-      <input id="authUsername" placeholder="Choose Username" autocomplete="username">
-    </div>
+  <input
+    id="authDisplayName"
+    type="text"
+    placeholder="Enter Your Full Name"
+    autocomplete="name"
+    maxlength="50"
+  >
+
+  <input
+    id="authUsername"
+    type="text"
+    placeholder="Choose Username (e.g. aftaf_02)"
+    autocomplete="username"
+    maxlength="20"
+  >
+
+</div>
 
     <input id="authEmail" type="email" placeholder="Gmail Address" autocomplete="email">
     <input id="authPassword" type="password" placeholder="Password (minimum 8 characters)" autocomplete="current-password">
