@@ -460,6 +460,7 @@ async function createUserProfile(user) {
   }
 }
 
+
 async function showAuthenticatedApp() {
   document.getElementById("authScreen").style.display = "none";
 
@@ -470,20 +471,33 @@ async function showAuthenticatedApp() {
 
   await createUserProfile(user);
 
+  const { data: profile, error: profileError } =
+    await supabaseClient
+      .from("profiles")
+      .select("display_name, username")
+      .eq("id", user.id)
+      .maybeSingle();
+
+  if (profileError) {
+    console.error("Profile loading error:", profileError.message);
+  }
+
   const displayName =
-    user.user_metadata?.display_name || "FACETA User";
+    profile?.display_name ||
+    user.user_metadata?.display_name ||
+    user.email.split("@")[0];
 
   const username =
-    user.user_metadata?.username || "faceta_user";
+    profile?.username ||
+    user.user_metadata?.username ||
+    user.email.split("@")[0].toLowerCase();
 
   document.getElementById("profileName").textContent = displayName;
-
-  document.getElementById("profileUsername").textContent =
-    "@" + username;
-
+  document.getElementById("profileUsername").textContent = "@" + username;
   document.getElementById("profileAvatar").textContent =
     displayName.charAt(0).toUpperCase();
 }
+
 
 async function signOutUser() {
   await supabaseClient.auth.signOut();
