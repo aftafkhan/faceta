@@ -540,24 +540,6 @@ async function showAuthenticatedApp() {
 }
 
 
-async function signOutUser() {
-  await supabaseClient.auth.signOut();
-  location.reload();
-}
-
-supabaseClient.auth.onAuthStateChange((event, session) => {
-  const screen = document.getElementById("authScreen");
-
-  if (session) {
-    if (screen) screen.style.display = "none";
-    showAuthenticatedApp();
-  } else {
-    if (screen) screen.style.display = "grid";
-  }
-});
-
-function showAuthMode(mode) {
-  const signup = mode === "signup";
 
   document.getElementById("authTitle").textContent =
     signup ? "Create New Account" : "Welcome Back";
