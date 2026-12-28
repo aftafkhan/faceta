@@ -523,23 +523,8 @@ async function showAuthenticatedApp() {
 }
 
 
-  const displayName =
-    profile?.display_name ||
-    user.user_metadata?.display_name ||
-    user.email.split("@")[0];
-
-  const username =
-    profile?.username ||
-    user.user_metadata?.username ||
-    user.email.split("@")[0].toLowerCase();
-
-  document.getElementById("profileName").textContent = displayName;
-  document.getElementById("profileUsername").textContent = "@" + username;
-  document.getElementById("profileAvatar").textContent =
-    displayName.charAt(0).toUpperCase();
-}
-
-
+ function showAuthMode(mode) {
+  const signup = mode === "signup";
 
   document.getElementById("authTitle").textContent =
     signup ? "Create New Account" : "Welcome Back";
@@ -556,6 +541,8 @@ async function showAuthenticatedApp() {
   document.getElementById("otpFields").style.display = "none";
   document.getElementById("authMessage").textContent = "";
 }
+
+window.showAuthMode = showAuthMode;
 
 window.signUp = signUp;
 window.signIn = signIn;
