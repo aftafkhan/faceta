@@ -623,7 +623,65 @@ function searchUsers(){
  document.getElementById('searchResults').textContent=
  q?'Demo search: '+q:'Discover people on FACETA.';
 }
-async function editProfile() {
+
+async function uploadProfilePhoto(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  if (file.size > 10 * 1024 * 1024) {
+    alert("Photo size 10 MB se kam honi chahiye.");
+    return;
+  }
+
+  const { data: { user }, error: authError } =
+    await supabaseClient.auth.getUser();
+
+  if (authError || !user) {
+    alert("Please login first.");
+    return;
+  }
+
+  const extension = file.name.split(".").pop().toLowerCase();
+  const filePath = `${user.id}/profile/avatar-${Date.now()}.${extension}`;
+
+  const { error: uploadError } = await supabaseClient
+    .storage
+    .from("faceta-media")
+    .upload(filePath, file, {
+      contentType: file.type,
+      upsert: true
+    });
+
+  if (uploadError) {
+    alert("Photo upload failed: " + uploadError.message);
+    return;
+  }
+
+  const { data } = supabaseClient
+    .storage
+    .from("faceta-media")
+    .getPublicUrl(filePath);
+
+  const avatarUrl = data.publicUrl;
+
+  const { error } = await supabaseClient
+    .from("profiles")
+    .update({ avatar_url: avatarUrl })
+    .eq("id", user.id);
+
+  if (error) {
+    alert("Photo URL save nahi hua: " + error.message);
+    return;
+  }
+
+  document.getElementById("profileAvatar").innerHTML =
+    `<img src="${avatarUrl}" alt="Profile Photo"
+    style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
+
+  alert("Profile Photo successfully updated!");
+}
+
+   async function editProfile() {
   const { data: { user }, error: authError } =
     await supabaseClient.auth.getUser();
 
