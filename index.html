@@ -542,11 +542,30 @@ function showAuthMode(mode) {
   document.getElementById("authMessage").textContent = "";
 }
 
-window.showAuthMode = showAuthMode;{
-  const index={home:0,reels:1,create:2,search:3,profile:4}[id];
+window.showAuthMode = showAuthMode;
+
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => {
+    p.classList.remove('active');
+  });
+
+  document.getElementById(id)?.classList.add('active');
+
+  document.querySelectorAll('.bottomnav button').forEach(b => {
+    b.classList.remove('active');
+  });
+
+  const index = {
+    home: 0,
+    reels: 1,
+    create: 2,
+    search: 3,
+    profile: 4
+  }[id];
+
   document.querySelectorAll('.bottomnav button')[index]?.classList.add('active');
- }
- window.scrollTo(0,0);
+
+  window.scrollTo(0, 0);
 }
 function likePost(btn){
  btn.textContent=btn.textContent.includes('♥')?'♡':'♥';
