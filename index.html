@@ -438,13 +438,28 @@ async function signIn() {
   showAuthenticatedApp();
 }
 
+
 async function createUserProfile(user) {
+  const { data: existing, error: readError } =
+    await supabaseClient
+      .from("profiles")
+      .select("display_name, username")
+      .eq("id", user.id)
+      .maybeSingle();
+
+  if (readError) {
+    console.error("Profile read error:", readError.message);
+    return;
+  }
+
   const displayName =
     user.user_metadata?.display_name ||
+    existing?.display_name ||
     user.email.split("@")[0];
 
   const username =
     user.user_metadata?.username ||
+    existing?.username ||
     user.email.split("@")[0].toLowerCase();
 
   const { error } = await supabaseClient
@@ -459,6 +474,7 @@ async function createUserProfile(user) {
     console.error("Profile error:", error.message);
   }
 }
+
 
 
 async function showAuthenticatedApp() {
