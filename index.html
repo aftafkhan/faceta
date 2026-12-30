@@ -837,7 +837,7 @@ async function openFACETAChat(person) {
 
   await loadFACETAChat();
 }
-
+await subscribeFACETAMessages();
 async function loadFACETAChat() {
   if (!selectedFACETAUser) return;
 
