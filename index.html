@@ -686,9 +686,19 @@ async function showAuthenticatedApp() {
   }
 
   await loadRealUserStories(user, profile);
+
+  if (typeof loadFACETAFeed === "function") {
+    await loadFACETAFeed();
+  }
+
+  if (typeof loadFACETAReels === "function") {
+    await loadFACETAReels();
+  }
+
+  if (typeof loadFACETAMessages === "function") {
+    await loadFACETAMessages();
+  }
 }
-
-
 function showAuthMode(mode) {
   const signup = mode === "signup";
 
