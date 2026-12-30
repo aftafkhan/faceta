@@ -791,6 +791,123 @@ async function loadFACETAReels() {
 
   container.appendChild(reelFeed);
 }
+let selectedFACETAUser = null;
+
+async function loadFACETAMessages() {
+  const box = document.getElementById("messagesUsers");
+  if (!box) return;
+
+  const { data: { user } } = await supabaseClient.auth.getUser();
+  if (!user) return;
+
+  const { data: users, error } = await supabaseClient
+    .from("profiles")
+    .select("id, display_name, username, avatar_url")
+    .neq("id", user.id);
+
+  if (error) {
+    console.error("Messages users error:", error.message);
+    box.textContent = "Users could not load.";
+    return;
+  }
+
+  box.innerHTML = "";
+
+  (users || []).forEach(person => {
+    const button = document.createElement("button");
+    button.className = "primary";
+    button.style.margin = "5px";
+    button.textContent =
+      person.display_name || person.username || "FACETA User";
+
+    button.onclick = () => openFACETAChat(person);
+    box.appendChild(button);
+  });
+
+  if (!users || users.length === 0) {
+    box.textContent = "No other users yet.";
+  }
+}
+
+async function openFACETAChat(person) {
+  selectedFACETAUser = person;
+
+  document.getElementById("chatUserName").textContent =
+    person.display_name || person.username || "User";
+
+  await loadFACETAChat();
+}
+
+async function loadFACETAChat() {
+  if (!selectedFACETAUser) return;
+
+  const { data: { user } } = await supabaseClient.auth.getUser();
+  if (!user) return;
+
+  const { data: messages, error } = await supabaseClient
+    .from("messages")
+    .select("*")
+    .or(
+      `and(sender_id.eq.${user.id},receiver_id.eq.${selectedFACETAUser.id}),and(sender_id.eq.${selectedFACETAUser.id},receiver_id.eq.${user.id})`
+    )
+    .order("created_at", { ascending: true });
+
+  const chat = document.getElementById("messageChat");
+
+  if (error) {
+    console.error("Chat loading error:", error.message);
+    chat.textContent = "Messages could not load.";
+    return;
+  }
+
+  chat.innerHTML = "";
+
+  (messages || []).forEach(msg => {
+    const bubble = document.createElement("p");
+    bubble.textContent = msg.message_text;
+    bubble.style.padding = "10px";
+    bubble.style.borderRadius = "10px";
+    bubble.style.background =
+      msg.sender_id === user.id ? "#542a83" : "#302044";
+    bubble.style.textAlign =
+      msg.sender_id === user.id ? "right" : "left";
+
+    chat.appendChild(bubble);
+  });
+
+  chat.scrollTop = chat.scrollHeight;
+}
+
+async function sendFACETAMessage() {
+  const input = document.getElementById("messageInput");
+  const message = input.value.trim();
+
+  if (!selectedFACETAUser) {
+    alert("पहले किसी User को चुनें।");
+    return;
+  }
+
+  if (!message) return;
+
+  const { data: { user } } = await supabaseClient.auth.getUser();
+  if (!user) return;
+
+  const { error } = await supabaseClient
+    .from("messages")
+    .insert({
+      sender_id: user.id,
+      receiver_id: selectedFACETAUser.id,
+      message_text: message
+    });
+
+  if (error) {
+    alert("Message Error: " + error.message);
+    return;
+  }
+
+  input.value = "";
+  await loadFACETAChat();
+} 
    function showAuthMode(mode) {
   const signup = mode === "signup";
 
