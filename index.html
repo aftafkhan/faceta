@@ -227,26 +227,7 @@ input,textarea{
 <section id="home" class="page active">
  <h3>Stories</h3>
  <div class="stories" id="stories">
-  <div class="story">
-   <img src="https://i.pravatar.cc/100?img=11">
-   <div>Your Story</div>
-  </div>
-  <div class="story">
-   <img src="https://i.pravatar.cc/100?img=12">
-   <div>Rahul</div>
-  </div>
-  <div class="story">
-   <img src="https://i.pravatar.cc/100?img=32">
-   <div>Priya</div>
-  </div>
-  <div class="story">
-   <img src="https://i.pravatar.cc/100?img=15">
-   <div>Aman</div>
-  </div>
-  <div class="story">
-   <img src="https://i.pravatar.cc/100?img=25">
-   <div>Neha</div>
-  </div>
+  <div class="story">Loading users...</div>
  </div>
 
  <h3>Home Feed</h3>
@@ -522,6 +503,49 @@ async function createUserProfile(user) {
 
 
 
+
+async function loadRealUserStories(currentUser, currentProfile) {
+  const container = document.getElementById("stories");
+  if (!container) return;
+  container.innerHTML = "";
+
+  const { data: users, error } = await supabaseClient
+    .from("profiles")
+    .select("id, display_name, username, avatar_url");
+
+  if (error) {
+    console.error("Stories users loading error:", error.message);
+    container.textContent = "Users could not load";
+    return;
+  }
+
+  const current = {
+    id: currentUser.id,
+    display_name: currentProfile?.display_name || currentUser.user_metadata?.display_name || currentUser.email.split("@")[0],
+    username: currentProfile?.username || currentUser.user_metadata?.username || currentUser.email.split("@")[0].toLowerCase(),
+    avatar_url: currentProfile?.avatar_url || ""
+  };
+
+  [current, ...(users || []).filter(person => person.id !== currentUser.id)]
+    .forEach((person, index) => {
+      const item = document.createElement("div");
+      item.className = "story";
+      const img = document.createElement("img");
+      img.alt = (person.display_name || person.username || "User") + " profile photo";
+      if (person.avatar_url) {
+        img.src = person.avatar_url;
+      } else {
+        img.src = "data:image/svg+xml," + encodeURIComponent(
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"><circle cx="30" cy="30" r="30" fill="#35245c"/><text x="30" y="40" font-size="28" text-anchor="middle" fill="white">${(person.display_name || person.username || "?").charAt(0).toUpperCase()}</text></svg>`
+        );
+      }
+      const label = document.createElement("div");
+      label.textContent = index === 0 ? "Your Story" : (person.username || person.display_name || "User");
+      item.append(img, label);
+      container.appendChild(item);
+    });
+}
+
 async function showAuthenticatedApp() {
   document.getElementById("authScreen").style.display = "none";
 
@@ -563,6 +587,8 @@ async function showAuthenticatedApp() {
   } else {
     avatar.textContent = displayName.charAt(0).toUpperCase();
   }
+
+  await loadRealUserStories(user, profile);
 }
 
 
