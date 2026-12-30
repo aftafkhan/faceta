@@ -92,12 +92,45 @@ input,textarea{
  background:linear-gradient(90deg,#ec35c7,#664dff);
  color:white;font-weight:bold;margin-top:10px
 }
-.reel{
- min-height:65vh;border-radius:16px;
- background:linear-gradient(145deg,#30104e,#11152e,#351044);
+.reel-frame{
+ position:relative;width:100%;max-width:430px;aspect-ratio:9/16;
+ min-height:520px;max-height:calc(100vh - 190px);margin:12px auto;
+ overflow:hidden;border-radius:20px;
+ background:linear-gradient(155deg,#162b27 0%,#254b3c 35%,#31164d 72%,#090817 100%);
+ border:1px solid #7545ff;box-shadow:0 8px 35px #6b28ff33;
  display:flex;align-items:center;justify-content:center;
- text-align:center;font-size:24px
 }
+.reel-scene{
+ position:absolute;inset:0;
+ background:radial-gradient(ellipse at 35% 28%,#6c9b6c88,transparent 38%),
+ radial-gradient(ellipse at 70% 60%,#c34bd455,transparent 35%),
+ linear-gradient(145deg,#183c32,#18203b 58%,#301047);
+}
+.reel-center{
+ position:relative;z-index:1;text-align:center;padding:24px;
+ text-shadow:0 2px 12px #000;
+}
+.reel-center .playmark{font-size:64px;color:white}
+.reel-center h3{font-size:25px;margin:12px 0}
+.reel-center p{font-size:14px;color:#eee}
+.reel-side{
+ position:absolute;right:12px;bottom:105px;z-index:2;
+ display:flex;flex-direction:column;gap:18px;align-items:center
+}
+.reel-side button{
+ border:0;background:#08061288;color:white;border-radius:50%;
+ width:44px;height:44px;font-size:23px
+}
+.reel-side small{font-size:11px;margin-top:-16px}
+.reel-meta{position:absolute;left:14px;right:72px;bottom:22px;z-index:2;text-shadow:0 2px 8px #000}
+.reel-meta b{font-size:14px}
+.reel-meta p{font-size:13px;margin:8px 0}
+.reel-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.reel-top button{background:#24143c;color:white;border:1px solid #7545ff;border-radius:20px;padding:8px 13px}
+.bottomnav{padding:9px 1px calc(9px + env(safe-area-inset-bottom));}
+.bottomnav button{flex:1;min-width:0;font-size:10px;white-space:nowrap}
+.bottomnav span{font-size:20px;margin-bottom:3px}
+@media(max-width:380px){.bottomnav button{font-size:9px}.bottomnav span{font-size:18px}}
 .profiletop{text-align:center;padding:25px}
 .profiletop .avatar{width:85px;height:85px;margin:auto;font-size:30px}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
@@ -252,19 +285,29 @@ input,textarea{
 </section>
 
 <section id="reels" class="page">
- <h2>🎬 FACETA Reels</h2>
- <div class="reel">
-  <div>
-   <div style="font-size:60px">▶</div>
-   <b>FACETA Reels</b>
-   <p class="muted">Short videos, big moments.</p>
-   <button class="primary" onclick="showPage('create')">Create Reel</button>
-  </div>
+ <div class="reel-top">
+  <h2>🎬 Reels</h2>
+  <button onclick="showPage('create')">＋ Create Reel</button>
  </div>
- <div class="actions">
-  <button onclick="likePost(this)">♡ Like</button>
-  <button onclick="commentPost()">▢ Comment</button>
-  <button onclick="sharePost()">➤ Share</button>
+ <div class="reel-frame">
+  <div class="reel-scene"></div>
+  <div class="reel-center">
+   <div class="playmark">▶</div>
+   <h3>FACETA Reels</h3>
+   <p>Short videos, big moments.</p>
+   <p class="muted">Your video feed will appear here.</p>
+  </div>
+  <div class="reel-side">
+   <button onclick="likePost(this)">♡</button><small>Like</small>
+   <button onclick="commentPost()">▢</button><small>Comment</small>
+   <button onclick="sharePost()">➤</button><small>Share</small>
+   <button onclick="savePost(this)">♧</button><small>Save</small>
+  </div>
+  <div class="reel-meta">
+   <b>◉ faceta_community</b>
+   <p>Welcome to FACETA Reels ✨</p>
+   <small>♫ Original Audio · FACETA</small>
+  </div>
  </div>
 </section>
 
@@ -336,9 +379,10 @@ input,textarea{
 
 <nav class="bottomnav">
  <button class="active" onclick="showPage('home',this)"><span>⌂</span>Home</button>
- <button onclick="showPage('reels',this)"><span>▶</span>Reels</button>
- <button onclick="showPage('create',this)"><span>＋</span>Create</button>
  <button onclick="showPage('search',this)"><span>⌕</span>Search</button>
+ <button onclick="showPage('reels',this)"><span>▣</span>Reels</button>
+ <button onclick="showPage('messages',this)"><span>✉</span>Message</button>
+ <button onclick="showPage('create',this)"><span>＋</span>Create</button>
  <button onclick="showPage('profile',this)"><span>◉</span>Profile</button>
 </nav>
 <script>
@@ -624,15 +668,11 @@ function showPage(id, btn) {
     b.classList.remove('active');
   });
 
-  const index = {
-    home: 0,
-    reels: 1,
-    create: 2,
-    search: 3,
-    profile: 4
-  }[id];
-
-  document.querySelectorAll('.bottomnav button')[index]?.classList.add('active');
+  document.querySelectorAll('.bottomnav button').forEach(b => {
+    if (b.getAttribute('onclick')?.includes("showPage('" + id + "'")) {
+      b.classList.add('active');
+    }
+  });
 
   window.scrollTo(0, 0);
 }
