@@ -695,9 +695,55 @@ async function showAuthenticatedApp() {
     await loadFACETAReels();
   }
 
-  if (typeof loadFACETAMessages === "function") {
-    await loadFACETAMessages();
+  async function loadFACETAFeed() {
+  const feed = document.getElementById("feed");
+
+  if (!feed) return;
+
+  const { data: posts, error } = await supabaseClient
+    .from("posts")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("Feed error:", error.message);
+    return;
   }
+
+  feed.innerHTML = "";
+
+  if (!posts || posts.length === 0) {
+    feed.innerHTML = '<p class="muted">No posts yet.</p>';
+    return;
+  }
+
+  posts.forEach(post => {
+    const article = document.createElement("article");
+    article.className = "post";
+
+    const media = post.media_type === "video"
+      ? `<video class="postimg" controls src="${post.media_url}"></video>`
+      : `<img class="postimg" src="${post.media_url}" alt="Post">`;
+
+    article.innerHTML = `
+      <div class="posthead">
+        <div class="avatar">F</div>
+        <b>FACETA User</b>
+      </div>
+      ${media}
+      <div class="actions">
+        <button onclick="likePost(this)">♡</button>
+        <button onclick="commentPost()">▢</button>
+        <button onclick="sharePost()">➤</button>
+        <button onclick="savePost(this)">♧</button>
+      </div>
+      <div class="caption">
+        <b>FACETA User</b> ${escapeText(post.caption || "")}
+      </div>
+    `;
+
+    feed.appendChild(article);
+  });
 }
 function showAuthMode(mode) {
   const signup = mode === "signup";
