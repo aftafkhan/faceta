@@ -360,11 +360,39 @@ input,textarea{
 </section>
 
 <section id="messages" class="page">
- <h2>✉️ Messages</h2>
- <p class="muted">Your conversations</p>
- <div class="post posthead"><div class="avatar">P</div> Priya <span class="muted">Demo chat</span></div>
- <div class="post posthead"><div class="avatar">R</div> Rahul <span class="muted">Demo chat</span></div>
- <p class="muted">Real messaging के लिए बाद में online backend जोड़ेंगे।</p>
+  <h2>✉️ Messages</h2>
+
+  <div class="post">
+    <h3>Users</h3>
+    <div id="messagesUsers">
+      <p class="muted">Loading users...</p>
+    </div>
+  </div>
+
+  <div class="post">
+    <h3 id="chatUserName">Select a user</h3>
+
+    <div
+      id="messageChat"
+      style="min-height:250px;max-height:400px;overflow-y:auto;padding:10px"
+    >
+      <p class="muted">किसी User को चुनकर Chat शुरू करें।</p>
+    </div>
+
+    <textarea
+      id="messageInput"
+      placeholder="Write a message..."
+      rows="2"
+    ></textarea>
+
+    <button
+      class="primary"
+      id="sendMessageBtn"
+      onclick="sendFACETAMessage()"
+    >
+      Send Message
+    </button>
+  </div>
 </section>
 
 <section id="notifications" class="page">
