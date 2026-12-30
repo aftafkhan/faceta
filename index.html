@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#090817">
 <title>FACETA - Your Face, Your Space</title>
 
-
-<style>    *{box-sizing:border-box}
+<style>
+*{box-sizing:border-box}
 body{
  margin:0;background:#090817;color:white;
  font-family:Arial,sans-serif;padding-bottom:80px
@@ -728,57 +728,63 @@ function closeDPEditor() {
   dpPointers.clear();
 }
 
-document.getElementById("dpZoom").addEventListener("input", function(){
-  dpZoom = Number(this.value);
-  drawDPCrop();
-});
+// Attach editor controls after the modal HTML has been parsed.
+document.addEventListener("DOMContentLoaded", function(){
+  const zoomControl = document.getElementById("dpZoom");
+  const dpCanvas = document.getElementById("dpCropCanvas");
+  if (!zoomControl || !dpCanvas) return;
 
-const dpCanvas = document.getElementById("dpCropCanvas");
-dpCanvas.addEventListener("pointerdown", function(e){
-  e.preventDefault();
-  dpCanvas.setPointerCapture(e.pointerId);
-  dpPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if (dpPointers.size === 2) {
-    const pts = [...dpPointers.values()];
-    dpLastDistance = Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
-    dpLastCenter = {x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2};
-  }
-});
-dpCanvas.addEventListener("pointermove", function(e){
-  if (!dpPointers.has(e.pointerId)) return;
-  const old = dpPointers.get(e.pointerId);
-  const dx = e.clientX-old.x;
-  const dy = e.clientY-old.y;
-  dpPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  zoomControl.addEventListener("input", function(){
+    dpZoom = Number(this.value);
+    drawDPCrop();
+  });
 
-  if (dpPointers.size === 1) {
-    const factor = dpCanvas.width / dpCanvas.getBoundingClientRect().width;
-    dpOffsetX += dx*factor;
-    dpOffsetY += dy*factor;
-  } else if (dpPointers.size === 2) {
-    const pts = [...dpPointers.values()];
-    const distance = Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
-    const center = {x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2};
-    if (dpLastDistance) {
-      dpZoom = Math.max(1,Math.min(3,dpZoom*(distance/dpLastDistance)));
-      document.getElementById("dpZoom").value = String(dpZoom);
+  dpCanvas.addEventListener("pointerdown", function(e){
+    e.preventDefault();
+    dpCanvas.setPointerCapture(e.pointerId);
+    dpPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if (dpPointers.size === 2) {
+      const pts = [...dpPointers.values()];
+      dpLastDistance = Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+      dpLastCenter = {x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2};
     }
-    if (dpLastCenter) {
+  });
+  dpCanvas.addEventListener("pointermove", function(e){
+    if (!dpPointers.has(e.pointerId)) return;
+    const old = dpPointers.get(e.pointerId);
+    const dx = e.clientX-old.x;
+    const dy = e.clientY-old.y;
+    dpPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+
+    if (dpPointers.size === 1) {
       const factor = dpCanvas.width / dpCanvas.getBoundingClientRect().width;
-      dpOffsetX += (center.x-dpLastCenter.x)*factor;
-      dpOffsetY += (center.y-dpLastCenter.y)*factor;
+      dpOffsetX += dx*factor;
+      dpOffsetY += dy*factor;
+    } else if (dpPointers.size === 2) {
+      const pts = [...dpPointers.values()];
+      const distance = Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+      const center = {x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2};
+      if (dpLastDistance) {
+        dpZoom = Math.max(1,Math.min(3,dpZoom*(distance/dpLastDistance)));
+        zoomControl.value = String(dpZoom);
+      }
+      if (dpLastCenter) {
+        const factor = dpCanvas.width / dpCanvas.getBoundingClientRect().width;
+        dpOffsetX += (center.x-dpLastCenter.x)*factor;
+        dpOffsetY += (center.y-dpLastCenter.y)*factor;
+      }
+      dpLastDistance = distance;
+      dpLastCenter = center;
     }
-    dpLastDistance = distance;
-    dpLastCenter = center;
+    drawDPCrop();
+  });
+  function finishDPPointer(e) {
+    dpPointers.delete(e.pointerId);
+    if (dpPointers.size < 2) { dpLastDistance = 0; dpLastCenter = null; }
   }
-  drawDPCrop();
+  dpCanvas.addEventListener("pointerup",finishDPPointer);
+  dpCanvas.addEventListener("pointercancel",finishDPPointer);
 });
-function finishDPPointer(e) {
-  dpPointers.delete(e.pointerId);
-  if (dpPointers.size < 2) { dpLastDistance = 0; dpLastCenter = null; }
-}
-dpCanvas.addEventListener("pointerup",finishDPPointer);
-dpCanvas.addEventListener("pointercancel",finishDPPointer);
 
 async function saveCroppedProfilePhoto() {
   if (!dpImage) return;
