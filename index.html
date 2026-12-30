@@ -103,6 +103,30 @@ input,textarea{
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
 .grid img{width:100%;aspect-ratio:1;object-fit:cover}
 .muted{color:#aaa;font-size:13px}
+
+/* FACETA DP editor */
+.dp-editor-backdrop{
+ display:none;position:fixed;inset:0;z-index:3000;
+ background:rgba(5,3,18,.94);align-items:center;justify-content:center;
+ padding:18px;
+}
+.dp-editor-panel{
+ width:min(100%,420px);background:#15102b;border:1px solid #7545ff;
+ border-radius:20px;padding:20px;text-align:center;box-shadow:0 15px 50px #0009;
+}
+.dp-editor-panel h2{margin:4px 0 8px}
+.dp-editor-panel p{color:#c8c0df;font-size:13px}
+#dpCropCanvas{
+ width:min(76vw,300px);height:min(76vw,300px);max-width:300px;max-height:300px;
+ display:block;margin:18px auto;border-radius:50%;background:#080612;
+ border:3px solid #a77aff;touch-action:none;cursor:grab;
+}
+.dp-editor-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.dp-editor-actions button{padding:11px 16px;border:0;border-radius:10px;font-weight:700}
+.dp-save-btn{background:linear-gradient(90deg,#8a3cff,#db39c5);color:white}
+.dp-cancel-btn{background:#302747;color:white}
+#dpZoom{width:100%;accent-color:#a65cff}
+
 </style>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -642,61 +666,166 @@ function searchUsers(){
  q?'Demo search: '+q:'Discover people on FACETA.';
 }
 
-async function uploadProfilePhoto(event) {
-  const file = event.target.files[0];
+let dpImage = null;
+let dpZoom = 1;
+let dpOffsetX = 0;
+let dpOffsetY = 0;
+let dpPointers = new Map();
+let dpLastDistance = 0;
+let dpLastCenter = null;
+
+function uploadProfilePhoto(event) {
+  const file = event.target.files && event.target.files[0];
+  event.target.value = "";
   if (!file) return;
 
+  if (!["image/png","image/jpeg","image/webp"].includes(file.type)) {
+    alert("Please PNG, JPG ya WEBP photo select karein.");
+    return;
+  }
   if (file.size > 10 * 1024 * 1024) {
     alert("Photo size 10 MB se kam honi chahiye.");
     return;
   }
 
-  const { data: { user }, error: authError } =
-    await supabaseClient.auth.getUser();
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      dpImage = img;
+      dpZoom = 1;
+      dpOffsetX = 0;
+      dpOffsetY = 0;
+      document.getElementById("dpZoom").value = "1";
+      document.getElementById("dpEditorModal").style.display = "flex";
+      drawDPCrop();
+    };
+    img.onerror = () => alert("Photo open nahi ho paayi. Dusri photo try karein.");
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
 
-  if (authError || !user) {
-    alert("Please login first.");
-    return;
+function drawDPCrop() {
+  if (!dpImage) return;
+  const canvas = document.getElementById("dpCropCanvas");
+  const ctx = canvas.getContext("2d");
+  const size = canvas.width;
+  const baseScale = Math.max(size / dpImage.width, size / dpImage.height);
+  const scale = baseScale * dpZoom;
+  const w = dpImage.width * scale;
+  const h = dpImage.height * scale;
+
+  ctx.clearRect(0,0,size,size);
+  ctx.fillStyle = "#080612";
+  ctx.fillRect(0,0,size,size);
+  ctx.drawImage(dpImage,(size-w)/2+dpOffsetX,(size-h)/2+dpOffsetY,w,h);
+}
+
+function closeDPEditor() {
+  document.getElementById("dpEditorModal").style.display = "none";
+  dpImage = null;
+  dpPointers.clear();
+}
+
+document.getElementById("dpZoom").addEventListener("input", function(){
+  dpZoom = Number(this.value);
+  drawDPCrop();
+});
+
+const dpCanvas = document.getElementById("dpCropCanvas");
+dpCanvas.addEventListener("pointerdown", function(e){
+  e.preventDefault();
+  dpCanvas.setPointerCapture(e.pointerId);
+  dpPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if (dpPointers.size === 2) {
+    const pts = [...dpPointers.values()];
+    dpLastDistance = Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+    dpLastCenter = {x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2};
   }
+});
+dpCanvas.addEventListener("pointermove", function(e){
+  if (!dpPointers.has(e.pointerId)) return;
+  const old = dpPointers.get(e.pointerId);
+  const dx = e.clientX-old.x;
+  const dy = e.clientY-old.y;
+  dpPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
 
-  const extension = file.name.split(".").pop().toLowerCase();
-  const filePath = `${user.id}/profile/avatar-${Date.now()}.${extension}`;
-
-  const { error: uploadError } = await supabaseClient
-    .storage
-    .from("faceta-media")
-    .upload(filePath, file, {
-      contentType: file.type,
-      upsert: true
-    });
-
-  if (uploadError) {
-    alert("Photo upload failed: " + uploadError.message);
-    return;
+  if (dpPointers.size === 1) {
+    const factor = dpCanvas.width / dpCanvas.getBoundingClientRect().width;
+    dpOffsetX += dx*factor;
+    dpOffsetY += dy*factor;
+  } else if (dpPointers.size === 2) {
+    const pts = [...dpPointers.values()];
+    const distance = Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+    const center = {x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2};
+    if (dpLastDistance) {
+      dpZoom = Math.max(1,Math.min(3,dpZoom*(distance/dpLastDistance)));
+      document.getElementById("dpZoom").value = String(dpZoom);
+    }
+    if (dpLastCenter) {
+      const factor = dpCanvas.width / dpCanvas.getBoundingClientRect().width;
+      dpOffsetX += (center.x-dpLastCenter.x)*factor;
+      dpOffsetY += (center.y-dpLastCenter.y)*factor;
+    }
+    dpLastDistance = distance;
+    dpLastCenter = center;
   }
+  drawDPCrop();
+});
+function finishDPPointer(e) {
+  dpPointers.delete(e.pointerId);
+  if (dpPointers.size < 2) { dpLastDistance = 0; dpLastCenter = null; }
+}
+dpCanvas.addEventListener("pointerup",finishDPPointer);
+dpCanvas.addEventListener("pointercancel",finishDPPointer);
 
-  const { data } = supabaseClient
-    .storage
-    .from("faceta-media")
-    .getPublicUrl(filePath);
+async function saveCroppedProfilePhoto() {
+  if (!dpImage) return;
+  const saveButton = document.getElementById("dpSaveButton");
+  saveButton.disabled = true;
+  saveButton.textContent = "Saving...";
 
-  const avatarUrl = data.publicUrl;
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = 600;
+    canvas.height = 600;
+    const ctx = canvas.getContext("2d");
+    const baseScale = Math.max(600/dpImage.width,600/dpImage.height);
+    const scale = baseScale * dpZoom;
+    const w = dpImage.width * scale;
+    const h = dpImage.height * scale;
+    ctx.drawImage(dpImage,(600-w)/2+dpOffsetX,(600-h)/2+dpOffsetY,w,h);
 
-  const { error } = await supabaseClient
-    .from("profiles")
-    .update({ avatar_url: avatarUrl })
-    .eq("id", user.id);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve,"image/jpeg",0.9));
+    if (!blob) throw new Error("Photo crop nahi ho paaya.");
 
-  if (error) {
-    alert("Photo URL save nahi hua: " + error.message);
-    return;
+    const { data: { user }, error: authError } = await supabaseClient.auth.getUser();
+    if (authError || !user) throw new Error("Please login first.");
+
+    const filePath = `${user.id}/profile/avatar-${Date.now()}.jpg`;
+    const { error: uploadError } = await supabaseClient
+      .storage.from("faceta-media")
+      .upload(filePath,blob,{contentType:"image/jpeg",upsert:true});
+    if (uploadError) throw uploadError;
+
+    const { data } = supabaseClient.storage.from("faceta-media").getPublicUrl(filePath);
+    const avatarUrl = data.publicUrl;
+
+    const { error } = await supabaseClient
+      .from("profiles").update({avatar_url:avatarUrl}).eq("id",user.id);
+    if (error) throw error;
+
+    document.getElementById("profileAvatar").innerHTML =
+      `<img src="${avatarUrl}" alt="Profile Photo" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
+    closeDPEditor();
+    alert("Profile Photo successfully updated!");
+  } catch (error) {
+    alert("Photo save nahi hui: " + error.message);
+  } finally {
+    saveButton.disabled = false;
+    saveButton.textContent = "Save Profile Photo";
   }
-
-  document.getElementById("profileAvatar").innerHTML =
-    `<img src="${avatarUrl}" alt="Profile Photo"
-    style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
-
-  alert("Profile Photo successfully updated!");
 }
 
    async function editProfile() {
@@ -738,6 +867,21 @@ async function uploadProfilePhoto(event) {
   alert("Full Name successfully updated!");
 }
 </script>
+
+<div class="dp-editor-backdrop" id="dpEditorModal">
+ <div class="dp-editor-panel">
+  <h2>Adjust Profile Photo</h2>
+  <p>Photo ko drag karke set karein aur zoom slider se size adjust karein.</p>
+  <canvas id="dpCropCanvas" width="600" height="600"></canvas>
+  <label for="dpZoom">Zoom</label>
+  <input id="dpZoom" type="range" min="1" max="3" step="0.01" value="1">
+  <div class="dp-editor-actions">
+   <button class="dp-cancel-btn" type="button" onclick="closeDPEditor()">Cancel</button>
+   <button class="dp-save-btn" id="dpSaveButton" type="button" onclick="saveCroppedProfilePhoto()">Save Profile Photo</button>
+  </div>
+ </div>
+</div>
+
 </body>
 </html>
 
