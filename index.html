@@ -327,11 +327,36 @@ input,textarea{
 </section>
 
 <section id="create" class="page">
- <h2>＋ Create Post</h2>
- <input id="postImage" type="file" accept="image/*,video/*">
- <textarea id="postCaption" placeholder="Write a caption..."></textarea>
- <button class="primary" onclick="createPost()">Share Post</button>
- <p class="muted">इस Demo में पोस्ट इसी ब्राउज़र में दिखाई देगी।</p>
+  <h2>＋ Create</h2>
+
+  <label for="createType">क्या बनाना है?</label>
+  <select id="createType">
+    <option value="post">📷 Post</option>
+    <option value="reel">🎬 Reel</option>
+    <option value="story">⭕ Story</option>
+  </select>
+
+  <label for="createMedia">Photo या Video चुनें</label>
+  <input
+    id="createMedia"
+    type="file"
+    accept="image/*,video/*"
+  >
+
+  <label for="createCaption">Caption लिखें</label>
+  <textarea
+    id="createCaption"
+    placeholder="Write a caption..."
+  ></textarea>
+
+  <button class="primary" onclick="uploadFACETAMedia()">
+    Upload
+  </button>
+
+  <p class="muted">
+    Post और Reel तब तक रहेंगी जब तक आप Delete नहीं करते।
+    Story 24 घंटे बाद हट जाएगी।
+  </p>
 </section>
 
 <section id="messages" class="page">
