@@ -908,6 +908,43 @@ async function sendFACETAMessage() {
   input.value = "";
   await loadFACETAChat();
 } 
+ let facetaMessageChannel = null;
+
+async function subscribeFACETAMessages() {
+  if (!selectedFACETAUser) return;
+
+  const { data: { user } } = await supabaseClient.auth.getUser();
+  if (!user) return;
+
+  if (facetaMessageChannel) {
+    await supabaseClient.removeChannel(facetaMessageChannel);
+  }
+
+  facetaMessageChannel = supabaseClient
+    .channel("faceta-chat-" + user.id)
+    .on(
+      "postgres_changes",
+      {
+        event: "INSERT",
+        schema: "public",
+        table: "messages"
+      },
+      async payload => {
+        const msg = payload.new;
+
+        const belongsToChat =
+          (msg.sender_id === user.id &&
+           msg.receiver_id === selectedFACETAUser.id) ||
+          (msg.sender_id === selectedFACETAUser.id &&
+           msg.receiver_id === user.id);
+
+        if (belongsToChat) {
+          await loadFACETAChat();
+        }
+      }
+    )
+    .subscribe();
+}
    function showAuthMode(mode) {
   const signup = mode === "signup";
 
