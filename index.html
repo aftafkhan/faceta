@@ -755,7 +755,17 @@ function closeDPEditor() {
 }
 
 // Attach editor controls after the modal HTML has been parsed.
-document.addEventListener("DOMContentLoaded", function(){
+document.addEventListener("DOMContentLoaded", async function(){
+  // Restore the existing Supabase session after refresh.
+  const { data: { session }, error: sessionError } =
+    await supabaseClient.auth.getSession();
+
+  if (session && session.user) {
+    await showAuthenticatedApp();
+  } else if (sessionError) {
+    console.error("Session restore error:", sessionError.message);
+  }
+
   const zoomControl = document.getElementById("dpZoom");
   const dpCanvas = document.getElementById("dpCropCanvas");
   if (!zoomControl || !dpCanvas) return;
