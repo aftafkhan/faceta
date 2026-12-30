@@ -745,7 +745,53 @@ async function showAuthenticatedApp() {
     feed.appendChild(article);
   });
 }
-function showAuthMode(mode) {
+async function loadFACETAReels() {
+  const { data: reels, error } = await supabaseClient
+    .from("reels")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  const container = document.getElementById("reels");
+
+  if (error) {
+    console.error("Reels loading error:", error.message);
+    return;
+  }
+
+  if (!container) return;
+
+  const oldContent = container.querySelector(".reel-feed");
+  if (oldContent) oldContent.remove();
+
+  const reelFeed = document.createElement("div");
+  reelFeed.className = "reel-feed";
+
+  if (!reels || reels.length === 0) {
+    reelFeed.innerHTML = '<p class="muted">No reels yet.</p>';
+  } else {
+    reels.forEach(reel => {
+      const item = document.createElement("article");
+      item.className = "post";
+
+      const video = document.createElement("video");
+      video.className = "postimg";
+      video.src = reel.video_url;
+      video.controls = true;
+      video.loop = true;
+      video.playsInline = true;
+
+      const caption = document.createElement("p");
+      caption.className = "caption";
+      caption.textContent = reel.caption || "";
+
+      item.append(video, caption);
+      reelFeed.appendChild(item);
+    });
+  }
+
+  container.appendChild(reelFeed);
+}
+   function showAuthMode(mode) {
   const signup = mode === "signup";
 
   document.getElementById("authTitle").textContent =
