@@ -328,35 +328,38 @@ input,textarea{
 
 <section id="create" class="page">
   <h2>＋ Create</h2>
-
-  <label for="createType">क्या बनाना है?</label>
-  <select id="createType">
-    <option value="post">📷 Post</option>
-    <option value="reel">🎬 Reel</option>
-    <option value="story">⭕ Story</option>
-  </select>
-
-  <label for="createMedia">Photo या Video चुनें</label>
-  <input
-    id="createMedia"
-    type="file"
-    accept="image/*,video/*"
-  >
-
-  <label for="createCaption">Caption लिखें</label>
-  <textarea
-    id="createCaption"
-    placeholder="Write a caption..."
-  ></textarea>
-
-  <button class="primary" onclick="uploadFACETAMedia()">
-    Upload
-  </button>
-
-  <p class="muted">
-    Post और Reel तब तक रहेंगी जब तक आप Delete नहीं करते।
-    Story 24 घंटे बाद हट जाएगी।
-  </p>
+  <div id="createChooser">
+    <p class="muted">क्या बनाना चाहते हैं?</p>
+    <button class="primary" style="display:block;width:100%;margin:12px 0" onclick="openCreateComposer('post')">📷 Create Post</button>
+    <button class="primary" style="display:block;width:100%;margin:12px 0" onclick="openCreateComposer('reel')">🎬 Create Reel</button>
+    <button class="primary" style="display:block;width:100%;margin:12px 0" onclick="openCreateComposer('story')">⭕ Create Story</button>
+  </div>
+  <div id="createPostScreen" style="display:none">
+    <h3>📷 New Post</h3><button type="button" onclick="backToCreateMenu()">← Back</button>
+    <label for="createPostMedia">Photo या Video चुनें</label>
+    <input id="createPostMedia" type="file" accept="image/jpeg,image/png,image/webp,video/mp4">
+    <label for="createPostCaption">Caption लिखें</label>
+    <textarea id="createPostCaption" placeholder="Write a caption..."></textarea>
+    <button id="createPostUpload" class="primary" onclick="uploadFACETAMedia('post')">Upload Post</button>
+  </div>
+  <div id="createReelScreen" style="display:none">
+    <h3>🎬 New Reel</h3><button type="button" onclick="backToCreateMenu()">← Back</button>
+    <label for="createReelMedia">MP4 Video चुनें</label>
+    <input id="createReelMedia" type="file" accept="video/mp4">
+    <label for="createReelCaption">Caption लिखें</label>
+    <textarea id="createReelCaption" placeholder="Write a caption..."></textarea>
+    <button id="createReelUpload" class="primary" onclick="uploadFACETAMedia('reel')">Upload Reel</button>
+  </div>
+  <div id="createStoryScreen" style="display:none">
+    <h3>⭕ New Story</h3><button type="button" onclick="backToCreateMenu()">← Back</button>
+    <label for="createStoryMedia">Photo या Video चुनें</label>
+    <input id="createStoryMedia" type="file" accept="image/jpeg,image/png,image/webp,video/mp4">
+    <label for="createStoryCaption">Caption लिखें</label>
+    <textarea id="createStoryCaption" placeholder="Write a caption..."></textarea>
+    <button id="createStoryUpload" class="primary" onclick="uploadFACETAMedia('story')">Upload Story</button>
+    <p class="muted">Story 24 घंटे बाद हट जाएगी।</p>
+  </div>
+  <p class="muted">Post और Reel तब तक रहेंगी जब तक आप Delete नहीं करते।</p>
 </section>
 
 <section id="messages" class="page">
@@ -1003,39 +1006,55 @@ let facetaMessageChannel = null;
 async function loadFACETAMessages() {
   const box = document.getElementById("messagesUsers");
   if (!box) return;
-
   const { data: { user }, error: authError } = await supabaseClient.auth.getUser();
-  if (authError || !user) return;
+  if (authError || !user) { box.textContent = "Please login first."; return; }
 
-  const { data: users, error } = await supabaseClient
-    .from("profiles")
-    .select("id, display_name, username, avatar_url")
-    .neq("id", user.id)
-    .order("username", { ascending: true });
-
-  if (error) {
-    console.error("Messages users error:", error.message);
-    box.textContent = "Users could not load.";
+  const { data: follows, error: followError } = await supabaseClient
+    .from("follows").select("follower_id, following_id")
+    .or(`follower_id.eq.${user.id},following_id.eq.${user.id}`);
+  if (followError) {
+    console.error("Follow list error:", followError.message);
+    box.textContent = "Follow list could not load. Check follows table RLS policies.";
     return;
   }
-
+  const relatedIds = [...new Set((follows || []).map(row =>
+    row.follower_id === user.id ? row.following_id : row.follower_id
+  ).filter(id => id && id !== user.id))];
+  if (!relatedIds.length) {
+    box.innerHTML = '<p class="muted">अभी कोई Followers या Following नहीं हैं। पहले किसी User को Follow करें।</p>';
+    selectedFACETAUser = null;
+    document.getElementById("chatUserName").textContent = "Select a user";
+    document.getElementById("messageChat").textContent = "किसी User को चुनकर Chat शुरू करें।";
+    return;
+  }
+  const { data: users, error } = await supabaseClient
+    .from("profiles").select("id, display_name, username, avatar_url")
+    .in("id", relatedIds).order("username", { ascending: true });
+  if (error) { console.error("Messages users error:", error.message); box.textContent = "Users could not load."; return; }
   box.innerHTML = "";
   (users || []).forEach(person => {
     const button = document.createElement("button");
-    button.type = "button";
-    button.className = "primary";
-    button.style.margin = "5px";
+    button.type = "button"; button.className = "primary"; button.style.margin = "5px";
     button.textContent = person.display_name || person.username || "FACETA User";
     button.onclick = () => openFACETAChat(person);
     box.appendChild(button);
   });
-
-  if (!users || !users.length) {
-    box.textContent = "No other users yet.";
-  }
+  if (!users || !users.length) box.textContent = "No followed users found.";
 }
 
+async function isFACETAChatAllowed(personId) {
+  const { data: { user }, error } = await supabaseClient.auth.getUser();
+  if (error || !user || !personId) return false;
+  const { data, error: followError } = await supabaseClient.from("follows")
+    .select("follower_id, following_id")
+    .or(`and(follower_id.eq.${user.id},following_id.eq.${personId}),and(follower_id.eq.${personId},following_id.eq.${user.id})`);
+  return !followError && Array.isArray(data) && data.length > 0;
+}
 async function openFACETAChat(person) {
+  if (!(await isFACETAChatAllowed(person.id))) {
+    alert("Chat के लिए आपको एक-दूसरे में से किसी एक को Follow करना होगा।");
+    return;
+  }
   selectedFACETAUser = person;
   document.getElementById("chatUserName").textContent =
     person.display_name || person.username || "User";
@@ -1092,6 +1111,12 @@ async function sendFACETAMessage() {
     return;
   }
   if (!message) return;
+  if (!(await isFACETAChatAllowed(selectedFACETAUser.id))) {
+    alert("यह Chat उपलब्ध नहीं है। पहले Follow करें।");
+    selectedFACETAUser = null;
+    await loadFACETAMessages();
+    return;
+  }
 
   const { data: { user }, error: authError } = await supabaseClient.auth.getUser();
   if (authError || !user) {
@@ -1170,7 +1195,21 @@ function showAuthMode(mode) {
 
 window.showAuthMode = showAuthMode;
 
+function backToCreateMenu() {
+  document.getElementById("createChooser").style.display = "block";
+  ["post", "reel", "story"].forEach(type => {
+    document.getElementById("create" + type[0].toUpperCase() + type.slice(1) + "Screen").style.display = "none";
+  });
+}
+function openCreateComposer(type) {
+  backToCreateMenu();
+  document.getElementById("createChooser").style.display = "none";
+  document.getElementById("create" + type[0].toUpperCase() + type.slice(1) + "Screen").style.display = "block";
+}
+
 function showPage(id, btn) {
+  if (id === "create") backToCreateMenu();
+  if (id === "messages") loadFACETAMessages();
   document.querySelectorAll('.page').forEach(p => {
     p.classList.remove('active');
   });
@@ -1207,112 +1246,53 @@ function sharePost(){
  if(navigator.share) navigator.share({title:'FACETA',text:'Check out this post on FACETA!'});
  else alert('Share feature is not supported in this browser.');
 }
-async function uploadFACETAMedia() {
-  const type = document.getElementById("createType").value;
-  const fileInput = document.getElementById("createMedia");
-  const caption = document.getElementById("createCaption").value.trim();
+async function uploadFACETAMedia(type) {
+  const prefix = type === "post" ? "createPost" : type === "reel" ? "createReel" : "createStory";
+  const fileInput = document.getElementById(prefix + "Media");
+  const captionInput = document.getElementById(prefix + "Caption");
+  const uploadButton = document.getElementById(prefix + "Upload");
   const file = fileInput.files[0];
-
-  if (!file) {
-    alert("पहले Photo या Video चुनें।");
-    return;
-  }
-
+  const caption = captionInput.value.trim();
+  if (!file) { alert("पहले Photo या Video चुनें।"); return; }
   const allowedTypes = ["image/jpeg", "image/png", "image/webp", "video/mp4"];
-  if (!allowedTypes.includes(file.type)) {
-    alert("केवल JPG, PNG, WEBP या MP4 file upload करें।");
-    return;
-  }
-  if (file.size > 10 * 1024 * 1024) {
-    alert("File 10 MB से छोटी होनी चाहिए।");
-    return;
-  }
-  if (type === "reel" && file.type !== "video/mp4") {
-    alert("Reel के लिए MP4 Video चुनें।");
-    return;
-  }
-
+  if (!allowedTypes.includes(file.type)) { alert("केवल JPG, PNG, WEBP या MP4 file upload करें।"); return; }
+  if (file.size > 10 * 1024 * 1024) { alert("File 10 MB से छोटी होनी चाहिए।"); return; }
+  if (type === "reel" && file.type !== "video/mp4") { alert("Reel के लिए MP4 Video चुनें।"); return; }
   const { data: { user }, error: authError } = await supabaseClient.auth.getUser();
-  if (authError || !user) {
-    alert("पहले Login करें।");
-    return;
-  }
-
-  const uploadButton = document.querySelector('#create button[onclick="uploadFACETAMedia()"]');
-  if (uploadButton) {
-    uploadButton.disabled = true;
-    uploadButton.textContent = "Uploading...";
-  }
-
+  if (authError || !user) { alert("पहले Login करें।"); return; }
+  uploadButton.disabled = true; uploadButton.textContent = "Uploading...";
   try {
     const folder = type === "reel" ? "reels" : type === "story" ? "stories" : "posts";
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
     const storagePath = `${user.id}/${folder}/${Date.now()}-${safeName}`;
-
-    const { error: uploadError } = await supabaseClient
-      .storage
-      .from("faceta-media")
-      .upload(storagePath, file, {
-        contentType: file.type,
-        upsert: false
-      });
+    const { error: uploadError } = await supabaseClient.storage.from("faceta-media").upload(storagePath, file, { contentType: file.type, upsert: false });
     if (uploadError) throw uploadError;
-
-    const { data: urlData } = supabaseClient
-      .storage
-      .from("faceta-media")
-      .getPublicUrl(storagePath);
+    const { data: urlData } = supabaseClient.storage.from("faceta-media").getPublicUrl(storagePath);
     const mediaUrl = urlData.publicUrl;
-
     let result;
-    if (type === "post") {
-      result = await supabaseClient.from("posts").insert({
-        user_id: user.id,
-        caption,
-        media_url: mediaUrl,
-        media_type: file.type.startsWith("video/") ? "video" : "image"
-      });
-    } else if (type === "reel") {
-      result = await supabaseClient.from("reels").insert({
-        user_id: user.id,
-        video_url: mediaUrl,
-        caption
-      });
-    } else {
-      result = await supabaseClient.from("stories").insert({
-        user_id: user.id,
-        media_url: mediaUrl,
-        media_type: file.type.startsWith("video/") ? "video" : "image"
-      });
-    }
+    if (type === "post") result = await supabaseClient.from("posts").insert({ user_id:user.id, caption, media_url:mediaUrl, media_type:file.type.startsWith("video/") ? "video" : "image" });
+    else if (type === "reel") result = await supabaseClient.from("reels").insert({ user_id:user.id, video_url:mediaUrl, caption });
+    else result = await supabaseClient.from("stories").insert({ user_id:user.id, media_url:mediaUrl, media_type:file.type.startsWith("video/") ? "video" : "image" });
     if (result.error) throw result.error;
-
-    fileInput.value = "";
-    document.getElementById("createCaption").value = "";
-
+    fileInput.value = ""; captionInput.value = "";
     if (type === "post") await loadFACETAFeed();
     if (type === "reel") await loadFACETAReels();
     if (type === "story") {
       const { data: { user: currentUser } } = await supabaseClient.auth.getUser();
-      const { data: profile } = await supabaseClient
-        .from("profiles")
-        .select("display_name, username, avatar_url")
-        .eq("id", currentUser.id)
-        .maybeSingle();
+      const { data: profile } = await supabaseClient.from("profiles").select("display_name, username, avatar_url").eq("id", currentUser.id).maybeSingle();
       await loadRealUserStories(currentUser, profile);
     }
-
     alert("Upload successful!");
+    backToCreateMenu();
     showPage(type === "reel" ? "reels" : "home");
   } catch (error) {
     alert("Upload failed: " + (error.message || "Unknown error"));
   } finally {
-    if (uploadButton) {
-      uploadButton.disabled = false;
-      uploadButton.textContent = "Upload";
-    }
+    uploadButton.disabled = false;
+    uploadButton.textContent = type === "post" ? "Upload Post" : type === "reel" ? "Upload Reel" : "Upload Story";
   }
 }
+
 function escapeText(s){
  const d=document.createElement('div');d.textContent=s;return d.innerHTML;
 }
