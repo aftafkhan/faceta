@@ -538,7 +538,7 @@ async function verifyEmailOTP() {
   }
 
   await createUserProfile(data.user);
-  showAuthenticatedApp();
+  await showAuthenticatedApp();
 }
 
 async function signIn() {
@@ -557,7 +557,7 @@ async function signIn() {
   }
 
   await createUserProfile(data.user);
-  showAuthenticatedApp();
+  await showAuthenticatedApp();
 }
 
 
@@ -604,61 +604,194 @@ async function createUserProfile(user) {
 async function loadRealUserStories(currentUser, currentProfile) {
   const container = document.getElementById("stories");
   if (!container) return;
-  container.innerHTML = "";
 
-  const { data: users, error } = await supabaseClient
-    .from("profiles")
-    .select("id, display_name, username, avatar_url");
+  container.innerHTML = '<p class="muted">Loading stories...</p>';
 
-  if (error) {
-    console.error("Stories users loading error:", error.message);
-    container.textContent = "Users could not load";
+  const [{ data: users, error: usersError }, { data: stories, error: storiesError }] =
+    await Promise.all([
+      supabaseClient
+        .from("profiles")
+        .select("id, display_name, username, avatar_url"),
+      supabaseClient
+        .from("stories")
+        .select("id, user_id, media_url, media_type, created_at, expires_at")
+        .gt("expires_at", new Date().toISOString())
+        .order("created_at", { ascending: true })
+    ]);
+
+  if (usersError) {
+    console.error("Stories users loading error:", usersError.message);
+    container.textContent = "Users could not load.";
     return;
+  }
+  if (storiesError) {
+    console.error("Stories loading error:", storiesError.message);
   }
 
   const current = {
     id: currentUser.id,
-    display_name: currentProfile?.display_name || currentUser.user_metadata?.display_name || currentUser.email.split("@")[0],
-    username: currentProfile?.username || currentUser.user_metadata?.username || currentUser.email.split("@")[0].toLowerCase(),
+    display_name:
+      currentProfile?.display_name ||
+      currentUser.user_metadata?.display_name ||
+      currentUser.email.split("@")[0],
+    username:
+      currentProfile?.username ||
+      currentUser.user_metadata?.username ||
+      currentUser.email.split("@")[0].toLowerCase(),
     avatar_url: currentProfile?.avatar_url || ""
   };
 
-  [current, ...(users || []).filter(person => person.id !== currentUser.id)]
-    .forEach((person, index) => {
-      const item = document.createElement("div");
-      item.className = "story";
-      const img = document.createElement("img");
-      img.alt = (person.display_name || person.username || "User") + " profile photo";
-      if (person.avatar_url) {
-        img.src = person.avatar_url;
-      } else {
-        img.src = "data:image/svg+xml," + encodeURIComponent(
-          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"><circle cx="30" cy="30" r="30" fill="#35245c"/><text x="30" y="40" font-size="28" text-anchor="middle" fill="white">${(person.display_name || person.username || "?").charAt(0).toUpperCase()}</text></svg>`
-        );
-      }
-      const label = document.createElement("div");
-      label.textContent = index === 0 ? "Your Story" : (person.username || person.display_name || "User");
-      item.append(img, label);
-      container.appendChild(item);
-    });
+  const people = [
+    current,
+    ...(users || []).filter(person => person.id !== currentUser.id)
+  ];
+  const activeStories = stories || [];
+
+  container.innerHTML = "";
+
+  people.forEach(person => {
+    const personStories = activeStories.filter(story => story.user_id === person.id);
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "story";
+    item.style.cssText =
+      "border:0;background:transparent;color:inherit;padding:0;cursor:pointer;";
+
+    const img = document.createElement("img");
+    img.alt = (person.display_name || person.username || "User") + " profile photo";
+    if (person.avatar_url) {
+      img.src = person.avatar_url;
+    } else {
+      const initial = (person.display_name || person.username || "?").charAt(0).toUpperCase();
+      img.src = "data:image/svg+xml," + encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"><circle cx="30" cy="30" r="30" fill="#35245c"/><text x="30" y="40" font-size="28" text-anchor="middle" fill="white">${initial}</text></svg>`
+      );
+    }
+
+    const label = document.createElement("div");
+    label.textContent =
+      person.id === currentUser.id
+        ? "Your Story"
+        : (person.username || person.display_name || "User");
+
+    item.append(img, label);
+
+    if (personStories.length) {
+      item.style.outline = "2px solid #ed39ce";
+      item.onclick = () => openFACETAStoryViewer(personStories);
+    } else if (person.id === currentUser.id) {
+      item.onclick = () => showPage("create");
+      item.title = "Create your story";
+    } else {
+      item.disabled = true;
+      item.style.opacity = "0.65";
+    }
+
+    container.appendChild(item);
+  });
+}
+
+let facetaStoryList = [];
+let facetaStoryIndex = 0;
+
+function openFACETAStoryViewer(stories, startIndex = 0) {
+  facetaStoryList = stories || [];
+  facetaStoryIndex = startIndex;
+  if (!facetaStoryList.length) return;
+
+  let viewer = document.getElementById("facetaStoryViewer");
+  if (!viewer) {
+    viewer = document.createElement("div");
+    viewer.id = "facetaStoryViewer";
+    viewer.style.cssText =
+      "position:fixed;inset:0;z-index:99999;background:#080612;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:16px;gap:12px;";
+    document.body.appendChild(viewer);
+  }
+  renderFACETAStory();
+}
+
+function renderFACETAStory() {
+  const viewer = document.getElementById("facetaStoryViewer");
+  const story = facetaStoryList[facetaStoryIndex];
+  if (!viewer || !story) return;
+
+  viewer.innerHTML = "";
+
+  const top = document.createElement("div");
+  top.style.cssText = "width:min(100%,520px);display:flex;justify-content:space-between;align-items:center;gap:12px;";
+
+  const counter = document.createElement("span");
+  counter.textContent = `${facetaStoryIndex + 1} / ${facetaStoryList.length}`;
+
+  const close = document.createElement("button");
+  close.type = "button";
+  close.className = "topbtn";
+  close.textContent = "✕ Close";
+  close.onclick = () => viewer.remove();
+  top.append(counter, close);
+
+  let media;
+  if (story.media_type === "video") {
+    media = document.createElement("video");
+    media.controls = true;
+    media.autoplay = true;
+    media.playsInline = true;
+  } else {
+    media = document.createElement("img");
+    media.alt = "FACETA Story";
+  }
+  media.src = story.media_url;
+  media.style.cssText =
+    "width:min(100%,520px);max-height:75vh;object-fit:contain;border-radius:14px;background:#151128;";
+
+  const controls = document.createElement("div");
+  controls.style.cssText = "width:min(100%,520px);display:flex;gap:10px;";
+
+  const previous = document.createElement("button");
+  previous.type = "button";
+  previous.className = "primary";
+  previous.textContent = "‹ Previous";
+  previous.disabled = facetaStoryIndex === 0;
+  previous.onclick = () => {
+    if (facetaStoryIndex > 0) {
+      facetaStoryIndex--;
+      renderFACETAStory();
+    }
+  };
+
+  const next = document.createElement("button");
+  next.type = "button";
+  next.className = "primary";
+  next.textContent = "Next ›";
+  next.disabled = facetaStoryIndex >= facetaStoryList.length - 1;
+  next.onclick = () => {
+    if (facetaStoryIndex < facetaStoryList.length - 1) {
+      facetaStoryIndex++;
+      renderFACETAStory();
+    }
+  };
+
+  controls.append(previous, next);
+  viewer.append(top, media, controls);
 }
 
 async function showAuthenticatedApp() {
-  document.getElementById("authScreen").style.display = "none";
+  const authScreen = document.getElementById("authScreen");
+  if (authScreen) authScreen.style.display = "none";
 
-  const { data: { user }, error } =
-    await supabaseClient.auth.getUser();
-
-  if (error || !user) return;
+  const { data: { user }, error } = await supabaseClient.auth.getUser();
+  if (error || !user) {
+    if (authScreen) authScreen.style.display = "flex";
+    return;
+  }
 
   await createUserProfile(user);
 
-  const { data: profile, error: profileError } =
-    await supabaseClient
-      .from("profiles")
-      .select("display_name, username, avatar_url")
-      .eq("id", user.id)
-      .maybeSingle();
+  const { data: profile, error: profileError } = await supabaseClient
+    .from("profiles")
+    .select("display_name, username, avatar_url")
+    .eq("id", user.id)
+    .maybeSingle();
 
   if (profileError) {
     console.error("Profile loading error:", profileError.message);
@@ -678,26 +811,28 @@ async function showAuthenticatedApp() {
   document.getElementById("profileUsername").textContent = "@" + username;
 
   const avatar = document.getElementById("profileAvatar");
-
   if (profile?.avatar_url) {
-    avatar.innerHTML = `<img src="${profile.avatar_url}" alt="Profile Photo" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
+    avatar.innerHTML = "";
+    const avatarImage = document.createElement("img");
+    avatarImage.src = profile.avatar_url;
+    avatarImage.alt = "Profile Photo";
+    avatarImage.style.cssText =
+      "width:100%;height:100%;object-fit:cover;border-radius:50%;";
+    avatar.appendChild(avatarImage);
   } else {
     avatar.textContent = displayName.charAt(0).toUpperCase();
   }
 
-  await loadRealUserStories(user, profile);
+  await Promise.all([
+    loadRealUserStories(user, profile),
+    loadFACETAFeed(),
+    loadFACETAReels(),
+    loadFACETAMessages()
+  ]);
+}
 
-  if (typeof loadFACETAFeed === "function") {
-    await loadFACETAFeed();
-  }
-
-  if (typeof loadFACETAReels === "function") {
-    await loadFACETAReels();
-  }
-
-  async function loadFACETAFeed() {
+async function loadFACETAFeed() {
   const feed = document.getElementById("feed");
-
   if (!feed) return;
 
   const { data: posts, error } = await supabaseClient
@@ -706,72 +841,139 @@ async function showAuthenticatedApp() {
     .order("created_at", { ascending: false });
 
   if (error) {
-    console.error("Feed error:", error.message);
+    console.error("Feed loading error:", error.message);
+    feed.innerHTML = '<p class="muted">Posts could not load.</p>';
     return;
+  }
+
+  const userIds = [...new Set((posts || []).map(post => post.user_id))];
+  let profileMap = {};
+
+  if (userIds.length) {
+    const { data: profiles, error: profilesError } = await supabaseClient
+      .from("profiles")
+      .select("id, display_name, username, avatar_url")
+      .in("id", userIds);
+
+    if (profilesError) {
+      console.error("Post profiles loading error:", profilesError.message);
+    } else {
+      profileMap = Object.fromEntries((profiles || []).map(person => [person.id, person]));
+    }
   }
 
   feed.innerHTML = "";
+  const profileGrid = document.getElementById("profileGrid");
+  if (profileGrid) profileGrid.innerHTML = "";
 
-  if (!posts || posts.length === 0) {
-    feed.innerHTML = '<p class="muted">No posts yet.</p>';
+  if (!posts || !posts.length) {
+    feed.innerHTML = '<p class="muted">No posts yet. Create the first post!</p>';
     return;
   }
 
+  const { data: { user } } = await supabaseClient.auth.getUser();
+
   posts.forEach(post => {
+    const person = profileMap[post.user_id] || {};
+    const display = person.username || person.display_name || "FACETA User";
     const article = document.createElement("article");
     article.className = "post";
 
-    const media = post.media_type === "video"
-      ? `<video class="postimg" controls src="${post.media_url}"></video>`
-      : `<img class="postimg" src="${post.media_url}" alt="Post">`;
+    const head = document.createElement("div");
+    head.className = "posthead";
 
-    article.innerHTML = `
-      <div class="posthead">
-        <div class="avatar">F</div>
-        <b>FACETA User</b>
-      </div>
-      ${media}
-      <div class="actions">
-        <button onclick="likePost(this)">♡</button>
-        <button onclick="commentPost()">▢</button>
-        <button onclick="sharePost()">➤</button>
-        <button onclick="savePost(this)">♧</button>
-      </div>
-      <div class="caption">
-        <b>FACETA User</b> ${escapeText(post.caption || "")}
-      </div>
-    `;
+    const avatar = document.createElement("div");
+    avatar.className = "avatar";
+    if (person.avatar_url) {
+      const img = document.createElement("img");
+      img.src = person.avatar_url;
+      img.alt = display;
+      img.style.cssText = "width:100%;height:100%;object-fit:cover;border-radius:50%;";
+      avatar.appendChild(img);
+    } else {
+      avatar.textContent = display.charAt(0).toUpperCase();
+    }
 
+    const name = document.createElement("b");
+    name.textContent = display;
+    head.append(avatar, name);
+
+    let media;
+    if (post.media_type === "video") {
+      media = document.createElement("video");
+      media.controls = true;
+      media.playsInline = true;
+    } else {
+      media = document.createElement("img");
+      media.alt = "Post";
+    }
+    media.className = "postimg";
+    media.src = post.media_url;
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+    actions.innerHTML =
+      '<button type="button" onclick="likePost(this)">♡</button>' +
+      '<button type="button" onclick="commentPost()">▢</button>' +
+      '<button type="button" onclick="sharePost()">➤</button>' +
+      '<button type="button" onclick="savePost(this)">♧</button>';
+
+    const caption = document.createElement("div");
+    caption.className = "caption";
+    const captionName = document.createElement("b");
+    captionName.textContent = display;
+    caption.append(captionName, document.createTextNode(" " + (post.caption || "")));
+
+    article.append(head, media, actions, caption);
     feed.appendChild(article);
+
+    if (profileGrid && user && post.user_id === user.id) {
+      const thumb = document.createElement("img");
+      thumb.src = post.media_url;
+      thumb.alt = "Your post";
+      thumb.style.cssText = "width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;";
+      profileGrid.appendChild(thumb);
+    }
   });
 }
+
 async function loadFACETAReels() {
+  const container = document.getElementById("reels");
+  if (!container) return;
+
   const { data: reels, error } = await supabaseClient
     .from("reels")
     .select("*")
     .order("created_at", { ascending: false });
-
-  const container = document.getElementById("reels");
 
   if (error) {
     console.error("Reels loading error:", error.message);
     return;
   }
 
-  if (!container) return;
-
-  const oldContent = container.querySelector(".reel-feed");
-  if (oldContent) oldContent.remove();
+  container.querySelectorAll(".reel-frame, .reel-feed").forEach(node => node.remove());
 
   const reelFeed = document.createElement("div");
   reelFeed.className = "reel-feed";
 
-  if (!reels || reels.length === 0) {
-    reelFeed.innerHTML = '<p class="muted">No reels yet.</p>';
+  if (!reels || !reels.length) {
+    const empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = "No reels yet. Create the first Reel!";
+    reelFeed.appendChild(empty);
   } else {
+    const userIds = [...new Set(reels.map(reel => reel.user_id))];
+    const { data: profiles } = await supabaseClient
+      .from("profiles")
+      .select("id, display_name, username")
+      .in("id", userIds);
+    const profileMap = Object.fromEntries((profiles || []).map(person => [person.id, person]));
+
     reels.forEach(reel => {
+      const person = profileMap[reel.user_id] || {};
       const item = document.createElement("article");
       item.className = "post";
+      item.style.cssText = "max-width:430px;margin:14px auto;background:#090817;";
 
       const video = document.createElement("video");
       video.className = "postimg";
@@ -779,10 +981,13 @@ async function loadFACETAReels() {
       video.controls = true;
       video.loop = true;
       video.playsInline = true;
+      video.style.cssText = "width:100%;max-height:75vh;object-fit:contain;background:#000;";
 
-      const caption = document.createElement("p");
+      const caption = document.createElement("div");
       caption.className = "caption";
-      caption.textContent = reel.caption || "";
+      const author = document.createElement("b");
+      author.textContent = person.username || person.display_name || "FACETA User";
+      caption.append(author, document.createTextNode(" " + (reel.caption || "")));
 
       item.append(video, caption);
       reelFeed.appendChild(item);
@@ -791,19 +996,22 @@ async function loadFACETAReels() {
 
   container.appendChild(reelFeed);
 }
+
 let selectedFACETAUser = null;
+let facetaMessageChannel = null;
 
 async function loadFACETAMessages() {
   const box = document.getElementById("messagesUsers");
   if (!box) return;
 
-  const { data: { user } } = await supabaseClient.auth.getUser();
-  if (!user) return;
+  const { data: { user }, error: authError } = await supabaseClient.auth.getUser();
+  if (authError || !user) return;
 
   const { data: users, error } = await supabaseClient
     .from("profiles")
     .select("id, display_name, username, avatar_url")
-    .neq("id", user.id);
+    .neq("id", user.id)
+    .order("username", { ascending: true });
 
   if (error) {
     console.error("Messages users error:", error.message);
@@ -812,37 +1020,35 @@ async function loadFACETAMessages() {
   }
 
   box.innerHTML = "";
-
   (users || []).forEach(person => {
     const button = document.createElement("button");
+    button.type = "button";
     button.className = "primary";
     button.style.margin = "5px";
-    button.textContent =
-      person.display_name || person.username || "FACETA User";
-
+    button.textContent = person.display_name || person.username || "FACETA User";
     button.onclick = () => openFACETAChat(person);
     box.appendChild(button);
   });
 
-  if (!users || users.length === 0) {
+  if (!users || !users.length) {
     box.textContent = "No other users yet.";
   }
 }
 
 async function openFACETAChat(person) {
   selectedFACETAUser = person;
-
   document.getElementById("chatUserName").textContent =
     person.display_name || person.username || "User";
 
   await loadFACETAChat();
+  await subscribeFACETAMessages();
 }
-await subscribeFACETAMessages();
+
 async function loadFACETAChat() {
   if (!selectedFACETAUser) return;
 
-  const { data: { user } } = await supabaseClient.auth.getUser();
-  if (!user) return;
+  const { data: { user }, error: authError } = await supabaseClient.auth.getUser();
+  if (authError || !user) return;
 
   const { data: messages, error } = await supabaseClient
     .from("messages")
@@ -853,7 +1059,6 @@ async function loadFACETAChat() {
     .order("created_at", { ascending: true });
 
   const chat = document.getElementById("messageChat");
-
   if (error) {
     console.error("Chat loading error:", error.message);
     chat.textContent = "Messages could not load.";
@@ -861,20 +1066,20 @@ async function loadFACETAChat() {
   }
 
   chat.innerHTML = "";
-
   (messages || []).forEach(msg => {
     const bubble = document.createElement("p");
     bubble.textContent = msg.message_text;
-    bubble.style.padding = "10px";
-    bubble.style.borderRadius = "10px";
-    bubble.style.background =
-      msg.sender_id === user.id ? "#542a83" : "#302044";
-    bubble.style.textAlign =
-      msg.sender_id === user.id ? "right" : "left";
-
+    bubble.style.cssText =
+      "padding:10px;margin:8px 0;max-width:85%;border-radius:10px;overflow-wrap:anywhere;" +
+      (msg.sender_id === user.id
+        ? "margin-left:auto;background:#542a83;text-align:right;"
+        : "margin-right:auto;background:#302044;text-align:left;");
     chat.appendChild(bubble);
   });
 
+  if (!messages || !messages.length) {
+    chat.innerHTML = '<p class="muted">No messages yet. Say hello!</p>';
+  }
   chat.scrollTop = chat.scrollHeight;
 }
 
@@ -886,11 +1091,13 @@ async function sendFACETAMessage() {
     alert("पहले किसी User को चुनें।");
     return;
   }
-
   if (!message) return;
 
-  const { data: { user } } = await supabaseClient.auth.getUser();
-  if (!user) return;
+  const { data: { user }, error: authError } = await supabaseClient.auth.getUser();
+  if (authError || !user) {
+    alert("Please login first.");
+    return;
+  }
 
   const { error } = await supabaseClient
     .from("messages")
@@ -907,45 +1114,42 @@ async function sendFACETAMessage() {
 
   input.value = "";
   await loadFACETAChat();
-} 
- let facetaMessageChannel = null;
+}
 
 async function subscribeFACETAMessages() {
   if (!selectedFACETAUser) return;
 
-  const { data: { user } } = await supabaseClient.auth.getUser();
-  if (!user) return;
+  const { data: { user }, error } = await supabaseClient.auth.getUser();
+  if (error || !user) return;
 
   if (facetaMessageChannel) {
     await supabaseClient.removeChannel(facetaMessageChannel);
   }
 
+  const selectedUserId = selectedFACETAUser.id;
   facetaMessageChannel = supabaseClient
-    .channel("faceta-chat-" + user.id)
+    .channel("faceta-chat-" + user.id + "-" + selectedUserId)
     .on(
       "postgres_changes",
-      {
-        event: "INSERT",
-        schema: "public",
-        table: "messages"
-      },
-      async payload => {
+      { event: "INSERT", schema: "public", table: "messages" },
+      payload => {
         const msg = payload.new;
-
         const belongsToChat =
-          (msg.sender_id === user.id &&
-           msg.receiver_id === selectedFACETAUser.id) ||
-          (msg.sender_id === selectedFACETAUser.id &&
-           msg.receiver_id === user.id);
-
-        if (belongsToChat) {
-          await loadFACETAChat();
+          (msg.sender_id === user.id && msg.receiver_id === selectedUserId) ||
+          (msg.sender_id === selectedUserId && msg.receiver_id === user.id);
+        if (belongsToChat && selectedFACETAUser?.id === selectedUserId) {
+          loadFACETAChat();
         }
       }
     )
-    .subscribe();
+    .subscribe(status => {
+      if (status === "CHANNEL_ERROR") {
+        console.error("Realtime chat subscription failed.");
+      }
+    });
 }
-   function showAuthMode(mode) {
+
+function showAuthMode(mode) {
   const signup = mode === "signup";
 
   document.getElementById("authTitle").textContent =
@@ -1005,102 +1209,109 @@ function sharePost(){
 }
 async function uploadFACETAMedia() {
   const type = document.getElementById("createType").value;
-  const file = document.getElementById("createMedia").files[0];
+  const fileInput = document.getElementById("createMedia");
   const caption = document.getElementById("createCaption").value.trim();
+  const file = fileInput.files[0];
 
   if (!file) {
     alert("पहले Photo या Video चुनें।");
     return;
   }
 
-  const { data: userData, error: userError } =
-    await supabaseClient.auth.getUser();
+  const allowedTypes = ["image/jpeg", "image/png", "image/webp", "video/mp4"];
+  if (!allowedTypes.includes(file.type)) {
+    alert("केवल JPG, PNG, WEBP या MP4 file upload करें।");
+    return;
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    alert("File 10 MB से छोटी होनी चाहिए।");
+    return;
+  }
+  if (type === "reel" && file.type !== "video/mp4") {
+    alert("Reel के लिए MP4 Video चुनें।");
+    return;
+  }
 
-  if (userError || !userData.user) {
+  const { data: { user }, error: authError } = await supabaseClient.auth.getUser();
+  if (authError || !user) {
     alert("पहले Login करें।");
     return;
   }
 
-  if (type === "reel" && !file.type.startsWith("video/")) {
-    alert("Reel के लिए Video चुनें।");
-    return;
+  const uploadButton = document.querySelector('#create button[onclick="uploadFACETAMedia()"]');
+  if (uploadButton) {
+    uploadButton.disabled = true;
+    uploadButton.textContent = "Uploading...";
   }
 
-  if (
-    type === "post" &&
-    !file.type.startsWith("image/") &&
-    !file.type.startsWith("video/")
-  ) {
-    alert("Post के लिए Photo या Video चुनें।");
-    return;
+  try {
+    const folder = type === "reel" ? "reels" : type === "story" ? "stories" : "posts";
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const storagePath = `${user.id}/${folder}/${Date.now()}-${safeName}`;
+
+    const { error: uploadError } = await supabaseClient
+      .storage
+      .from("faceta-media")
+      .upload(storagePath, file, {
+        contentType: file.type,
+        upsert: false
+      });
+    if (uploadError) throw uploadError;
+
+    const { data: urlData } = supabaseClient
+      .storage
+      .from("faceta-media")
+      .getPublicUrl(storagePath);
+    const mediaUrl = urlData.publicUrl;
+
+    let result;
+    if (type === "post") {
+      result = await supabaseClient.from("posts").insert({
+        user_id: user.id,
+        caption,
+        media_url: mediaUrl,
+        media_type: file.type.startsWith("video/") ? "video" : "image"
+      });
+    } else if (type === "reel") {
+      result = await supabaseClient.from("reels").insert({
+        user_id: user.id,
+        video_url: mediaUrl,
+        caption
+      });
+    } else {
+      result = await supabaseClient.from("stories").insert({
+        user_id: user.id,
+        media_url: mediaUrl,
+        media_type: file.type.startsWith("video/") ? "video" : "image"
+      });
+    }
+    if (result.error) throw result.error;
+
+    fileInput.value = "";
+    document.getElementById("createCaption").value = "";
+
+    if (type === "post") await loadFACETAFeed();
+    if (type === "reel") await loadFACETAReels();
+    if (type === "story") {
+      const { data: { user: currentUser } } = await supabaseClient.auth.getUser();
+      const { data: profile } = await supabaseClient
+        .from("profiles")
+        .select("display_name, username, avatar_url")
+        .eq("id", currentUser.id)
+        .maybeSingle();
+      await loadRealUserStories(currentUser, profile);
+    }
+
+    alert("Upload successful!");
+    showPage(type === "reel" ? "reels" : "home");
+  } catch (error) {
+    alert("Upload failed: " + (error.message || "Unknown error"));
+  } finally {
+    if (uploadButton) {
+      uploadButton.disabled = false;
+      uploadButton.textContent = "Upload";
+    }
   }
-
-  if (
-    type === "story" &&
-    !file.type.startsWith("image/") &&
-    !file.type.startsWith("video/")
-  ) {
-    alert("Story के लिए Photo या Video चुनें।");
-    return;
-  }
-
-  const user = userData.user;
-  const folder = type === "reel" ? "reels" : type === "story" ? "stories" : "posts";
-  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-  const path = `${user.id}/${folder}/${Date.now()}-${safeName}`;
-
-  const { error: uploadError } = await supabaseClient
-    .storage
-    .from("faceta-media")
-    .upload(path, file, {
-      contentType: file.type,
-      upsert: false
-    });
-
-  if (uploadError) {
-    alert("Upload Error: " + uploadError.message);
-    return;
-  }
-
-  const { data: urlData } = supabaseClient
-    .storage
-    .from("faceta-media")
-    .getPublicUrl(path);
-
-  const mediaUrl = urlData.publicUrl;
-  let result;
-
-  if (type === "post") {
-    result = await supabaseClient.from("posts").insert({
-      user_id: user.id,
-      caption: caption,
-      media_url: mediaUrl,
-      media_type: file.type.startsWith("video/") ? "video" : "image"
-    });
-  } else if (type === "reel") {
-    result = await supabaseClient.from("reels").insert({
-      user_id: user.id,
-      video_url: mediaUrl,
-      caption: caption
-    });
-  } else {
-    result = await supabaseClient.from("stories").insert({
-      user_id: user.id,
-      media_url: mediaUrl,
-      media_type: file.type.startsWith("video/") ? "video" : "image"
-    });
-  }
-
-  if (result.error) {
-    alert("Database Error: " + result.error.message);
-    return;
-  }
-
-  alert("Upload successful!");
-
-  document.getElementById("createMedia").value = "";
-  document.getElementById("createCaption").value = "";
-  showPage("home");
 }
 function escapeText(s){
  const d=document.createElement('div');d.textContent=s;return d.innerHTML;
@@ -1271,7 +1482,7 @@ async function saveCroppedProfilePhoto() {
     if (uploadError) throw uploadError;
 
     const { data } = supabaseClient.storage.from("faceta-media").getPublicUrl(filePath);
-    const avatarUrl = data.publicUrl;
+    const avatarUrl = data.publicUrl + "?v=" + Date.now();
 
     const { error } = await supabaseClient
       .from("profiles").update({avatar_url:avatarUrl}).eq("id",user.id);
